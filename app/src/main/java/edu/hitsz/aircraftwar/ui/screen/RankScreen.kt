@@ -316,7 +316,7 @@ private fun AddRecordDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("飞行员代号") },
+                    label = { Text("name") },
                     singleLine = true,
                     shape = MaterialTheme.shapes.medium,
                     colors = monoFieldColors()

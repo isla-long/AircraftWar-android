@@ -32,7 +32,7 @@ object DifficultyRepository {
         DifficultyConfig(
             level = 1,
             label = "简单",
-            subtitle = "无 Boss · 节奏舒缓 · 适合入门",
+            subtitle = "",
             enemyMaxNumber = 3,
             mobProb = 0.70,
             eliteProb = 0.15,
@@ -47,7 +47,7 @@ object DifficultyRepository {
         DifficultyConfig(
             level = 2,
             label = "普通",
-            subtitle = "固定 Boss · 敌机随时间小幅加速",
+            subtitle = "",
             enemyMaxNumber = 5,
             mobProb = 0.60,
             eliteProb = 0.20,
@@ -62,7 +62,7 @@ object DifficultyRepository {
         DifficultyConfig(
             level = 3,
             label = "困难",
-            subtitle = "Boss 血量递增 · 弹幕与刷新持续加快",
+            subtitle = "",
             enemyMaxNumber = 5,
             mobProb = 0.50,
             eliteProb = 0.25,
@@ -77,7 +77,7 @@ object DifficultyRepository {
         DifficultyConfig(
             level = 4,
             label = "专家",
-            subtitle = "高密度敌机 · 更快 Boss 阈值",
+            subtitle = "",
             enemyMaxNumber = 6,
             mobProb = 0.50,
             eliteProb = 0.25,
@@ -92,7 +92,7 @@ object DifficultyRepository {
         DifficultyConfig(
             level = 5,
             label = "炼狱",
-            subtitle = "极限火力密度 · 20% 精英 Pro 占比",
+            subtitle = "",
             enemyMaxNumber = 6,
             mobProb = 0.40,
             eliteProb = 0.20,

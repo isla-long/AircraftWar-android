@@ -127,7 +127,7 @@ fun HomeScreen(
                         value = playerName,
                         onValueChange = onPlayerNameChange,
                         modifier = Modifier.weight(1f),
-                        label = { Text("飞行员代号") },
+                        label = { Text("name") },
                         leadingIcon = { Icon(Icons.Default.PersonOutline, contentDescription = null) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -314,7 +314,7 @@ private fun FlightPreview(difficulty: Int) {
                         style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp)
                     )
                     Text(
-                        "拖动战机，躲避弹幕",
+                        "",
                         color = MonoPalette.BorderGray,
                         style = MaterialTheme.typography.bodyMedium
                     )
