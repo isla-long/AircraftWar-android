@@ -1,5 +1,12 @@
 package edu.hitsz.aircraftwar.ui.screen
 
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.ListView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,10 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -45,9 +50,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,6 +68,7 @@ import edu.hitsz.aircraftwar.data.model.GradeRecord
 import edu.hitsz.aircraftwar.model.CustomGameConfig
 import edu.hitsz.aircraftwar.model.DifficultyRepository
 import edu.hitsz.aircraftwar.ui.theme.MonoPalette
+import edu.hitsz.aircraftwar.ui.theme.AircraftWarTheme
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -143,23 +152,14 @@ fun RankScreen(
             if (records.isEmpty()) {
                 EmptyLeaderboard(Modifier.fillMaxWidth())
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    itemsIndexed(records, key = { _, record -> record.id }) { index, record ->
-                        RankRowCard(
-                            rank = index + 1,
-                            record = record,
-                            onDelete = {
-                                gradeDao.deleteGrade(record.id)
-                                refresh()
-                            },
-                            modifier = Modifier.animateItem()
-                        )
-                    }
-                    item { Spacer(Modifier.height(6.dp)) }
-                }
+                LocalRankList(
+                    records = records,
+                    onDelete = { id ->
+                        gradeDao.deleteGrade(id)
+                        refresh()
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
             }
         }
     }
@@ -192,6 +192,63 @@ fun RankScreen(
                 TextButton(onClick = { showClearDialog = false }) { Text("取消") }
             }
         )
+    }
+}
+
+@Composable
+private fun LocalRankList(records: List<GradeRecord>, onDelete: (Long) -> Unit, modifier: Modifier) {
+    val delete = rememberUpdatedState(onDelete)
+    val adapter = remember { RankAdapter { id -> delete.value(id) } }
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            ListView(context).apply {
+                this.adapter = adapter
+                divider = ColorDrawable(Color.TRANSPARENT)
+                dividerHeight = (10 * resources.displayMetrics.density).toInt()
+                cacheColorHint = Color.TRANSPARENT
+                setSelector(ColorDrawable(Color.TRANSPARENT))
+            }
+        },
+        update = { adapter.submit(records) }
+    )
+}
+
+private class RankAdapter(private val onDelete: (Long) -> Unit) : BaseAdapter() {
+    private var records: List<GradeRecord> = emptyList()
+
+    fun submit(updated: List<GradeRecord>) {
+        if (records == updated) return
+        records = updated
+        notifyDataSetChanged()
+    }
+
+    override fun getCount(): Int = records.size
+    override fun getItem(position: Int): GradeRecord = records[position]
+    override fun getItemId(position: Int): Long = getItem(position).id
+    override fun hasStableIds(): Boolean = true
+    override fun isEnabled(position: Int): Boolean = false
+
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+        val row = convertView as? RankListItem ?: RankListItem(parent.context, onDelete)
+        row.bind(position + 1, getItem(position))
+        return row
+    }
+}
+
+private class RankListItem(context: Context, private val onDelete: (Long) -> Unit) : AbstractComposeView(context) {
+    private var row by mutableStateOf<Pair<Int, GradeRecord>?>(null)
+
+    fun bind(rank: Int, record: GradeRecord) {
+        row = rank to record
+    }
+
+    @Composable
+    override fun Content() {
+        val (rank, record) = row ?: return
+        AircraftWarTheme {
+            RankRowCard(rank, record, onDelete = { onDelete(record.id) })
+        }
     }
 }
 
@@ -228,10 +285,10 @@ private fun EmptyLeaderboard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun RankRowCard(
+internal fun RankRowCard(
     rank: Int,
     record: GradeRecord,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isTop = rank == 1
@@ -283,13 +340,15 @@ private fun RankRowCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
-            IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = "删除 ${record.name} 的成绩",
-                    modifier = Modifier.size(18.dp),
-                    tint = detailColor
-                )
+            if (onDelete != null) {
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "删除 ${record.name} 的成绩",
+                        modifier = Modifier.size(18.dp),
+                        tint = detailColor
+                    )
+                }
             }
         }
     }

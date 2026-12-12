@@ -47,8 +47,10 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import edu.hitsz.aircraftwar.model.DifficultyRepository
+import edu.hitsz.aircraftwar.network.BattleState
 
 @Composable
 internal fun GameHud(
@@ -60,7 +62,8 @@ internal fun GameHud(
     bossHealth: Float?,
     musicEnabled: Boolean,
     onToggleMusic: () -> Unit,
-    onPause: () -> Unit
+    onPause: () -> Unit,
+    battle: BattleState.Match? = null
 ) {
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Column(Modifier.align(Alignment.TopCenter)) {
@@ -69,13 +72,18 @@ internal fun GameHud(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    HudText("分数", MaterialTheme.typography.labelSmall)
+                    HudText(if (battle == null) "分数" else "我的分数", MaterialTheme.typography.labelSmall)
                     HudText(score.toString(), MaterialTheme.typography.headlineMedium)
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    HudText(if (isCustomGame) "自定义" else "LV.$difficulty", MaterialTheme.typography.titleMedium)
-                    val difficultyLabel = DifficultyRepository.getByLevel(difficulty).label
-                    HudText(difficultyLabel, MaterialTheme.typography.labelSmall)
+                Column(Modifier.widthIn(max = 180.dp), horizontalAlignment = Alignment.End) {
+                    if (battle == null) {
+                        HudText(if (isCustomGame) "自定义" else "LV.$difficulty", MaterialTheme.typography.titleMedium)
+                        HudText(DifficultyRepository.getByLevel(difficulty).label, MaterialTheme.typography.labelSmall)
+                    } else {
+                        val label = if (battle.opponentDead) "对手已结束" else "对手"
+                        HudText("$label · ${battle.opponentName}", MaterialTheme.typography.labelSmall, maxLines = 1)
+                        HudText(battle.opponentScore.toString(), MaterialTheme.typography.headlineMedium)
+                    }
                 }
             }
 
@@ -117,8 +125,8 @@ internal fun hudTextStyle(style: TextStyle): TextStyle = with(LocalDensity.curre
 }
 
 @Composable
-internal fun HudText(text: String, style: TextStyle) {
-    Text(text, style = hudTextStyle(style))
+internal fun HudText(text: String, style: TextStyle, maxLines: Int = Int.MAX_VALUE) {
+    Text(text, style = hudTextStyle(style), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

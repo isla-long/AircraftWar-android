@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 构建、应用入口 | IntelliJ IDEA 工程 `AircraftWar-base.iml`，`application/Main.java#main` 创建 `JFrame` | [Gradle 模块][app-build]编译 APK，[AndroidManifest.xml][manifest]注册启动页及竖屏方向，[MainActivity.kt][activity]通过 `setContent` 挂载 Compose。 |
 | 首页、选择难度 | `DifficultySelect.java` 与 `DifficultySelect.form` 读取昵称和难度，确认后开启游戏窗口 | [HomeScreen.kt][home]通过输入框、难度选项和回调更新页面状态，直接提供开局、排行榜、自定义对局入口。 |
-| 页面切换 | 由 `DifficultySelect`、`Game.checkResultAction()` 创建或关闭不同的 `JFrame` | [MainActivity.kt][activity]维护 `AppScreen`，在首页、配置页、对局和排行榜之间切换。 |
+| 页面切换 | 由 `DifficultySelect`、`Game.checkResultAction()` 创建或关闭不同的 `JFrame` | [MainActivity.kt][activity]维护 `AppScreen`，在首页、配置页、对局、联机大厅和排行榜之间切换。 |
 | 难度参数 | `application/difficulty-config`，由 `Game.readconfig()` 按行读取 | [GameConfig.kt][config]以 `DifficultyConfig` 和 `DifficultyRepository` 提供五套预设。 |
 | 游戏主循环 | `GameTemplate.java` 继承 `JPanel`，用 `TimerTask` 定期执行游戏步骤；`Game.java` 实现各步骤 | [GameEngine.kt][engine]保留 `GameTemplate.step()` 和规则实现，[GameScreen.kt][game-screen]用协程定时调用并消费每步状态。 |
 | 飞行物与战机 | `basic/AbstractFlyingObject.java`、`aircraft/AbstractAircraft.java`、`HeroAircraft.java` 及敌机类 | [FlyingObject.kt][flying]实现浮点坐标、生命、碰撞和对象失效。`HeroAircraft` 用 Kotlin `object` 实现单例，创建新对局时重置。 |
@@ -22,9 +22,10 @@
 | 对局信息与动效 | `Game.paintScoreAndLife()` 在画面上绘制分数和生命；战斗反馈包含命中、补给等音效 | [GameHud.kt][hud]绘制四角信息与首领血条，[CombatEffects.kt][effects]绘制命中火花和击毁爆炸。 |
 | 暂停、结算与重开 | `Game.checkResultAction()` 取消定时器、写入成绩并打开排行榜窗口 | [GameScreen.kt][game-screen]协调 Activity 生命周期、手动暂停和结算，支持重开；[MainActivity.kt][activity]处理保存及跳转。 |
 | 背景乐与短音效 | `player/musicPlayerThread.java` 使用 `javax.sound.sampled`；`musicThreadManager.java` 管理播放线程 | [AudioManagers.kt][audio]将循环背景乐交给 `MediaPlayer`，将短音效交给 `SoundPool`，通过事件接口与引擎连接。 |
-| 排行榜展示 | `gradesList.java` 与 `gradesList.form` 使用 `JTable` 和 `DefaultTableModel` | [RankScreen.kt][rank]使用 `LazyColumn` 展示卡片、计算名次并高亮第一名，提供筛选、添加和删除。 |
+| 排行榜展示 | `gradesList.java` 与 `gradesList.form` 使用 `JTable` 和 `DefaultTableModel` | [RankScreen.kt][rank]将 `ListView` 和 `BaseAdapter` 嵌入 Compose，适配器复用卡片行，计算名次并高亮第一名。 |
 | 成绩存储 | `dao/GradeDao.java`、`GradeDaoImpl.java` 按难度读写 `grade_1` 到 `grade_5` 文本文件 | 保留 [GradeDao][dao] 接口，新增 [GradeRecord][record]、[SQLite 实现][sqlite]与 [RankDbHelper][database]，集中存放各难度成绩。 |
 | 自定义对局 | 对应原版的固定难度参数体系，编辑入口由 Android 端新增 | [CustomGameScreen.kt][custom-screen]提供设置页，[CustomGameConfig.kt][custom-model]基于预设覆盖参数，[CustomGameConfigStore.kt][custom-store]保存设置。 |
+| 联机与云榜 | 对应原版的单机对局与本地榜，联网功能由实验 5 新增 | [OnlineScreens.kt][online]承载匹配和云榜，[BattleClient.kt][battle]用 TCP 同步比分，[CloudRankClient.kt][cloud]走 HTTP。独立 [Java 服务端][server]负责配对、结算和持久化云榜。 |
 | 界面主题与交互 | Swing 控件样式和表单布局 | [Theme.kt][theme]统一黑白主题、圆角和字体，[MonoControls.kt][controls]复用边框、输入框配色和主按钮按压动画。 |
 
 ## 2. 建立 Android 工程与页面入口
@@ -162,7 +163,7 @@ Android 的结算界面提供「保存并查看排行」「再玩一次」和「
 
 `CustomGameScreen` 每次修改产生一份 `CustomGameConfig`。返回首页或点开始时，`MainActivity` 通过 `CustomGameConfigStore` 写入 `SharedPreferences`，重新启动 Activity 时加载上次保存的配置。`toDifficultyConfig()` 保留所选预设的敌机概率、射击周期等参数，并覆盖敌机上限、刷新周期和首领规则。对局初始化应用自定义生命，刷新周期固定为设定值。对局画面通过预设获取地图，同时在右上标为「自定义」。保存成绩以 `difficulty = 6` 归档，因此排行页可筛选「自定义」记录。
 
-[开题任务书][proposal]中的 Room、Flow、云端排行榜、账号登录、云存档属于方案设计。当前实现中，成绩走 `SQLiteOpenHelper`，道具事件走接口回调，对局、配置和排行榜在本地运行。
+[开题任务书][proposal]中的账号登录和云存档仍是方案设计。实验 5 实现了双人联机与云排行榜。独立 Java 服务端使用 `ServerSocket` 匹配、同步分数和裁决胜负，使用 `HttpServer` 与服务端 SQLite 接收成绩并返回云榜。Android 端的本地成绩仍走 `SQLiteOpenHelper`，道具事件通过观察者接口回调。启动方式和联调步骤见 [README](README.md)。
 
 ## 8. 运行和验收路径
 
@@ -192,6 +193,10 @@ Android 的结算界面提供「保存并查看排行」「再玩一次」和「
 [effects]: app/src/main/java/edu/hitsz/aircraftwar/ui/screen/CombatEffects.kt
 [rank]: app/src/main/java/edu/hitsz/aircraftwar/ui/screen/RankScreen.kt
 [custom-screen]: app/src/main/java/edu/hitsz/aircraftwar/ui/screen/CustomGameScreen.kt
+[online]: app/src/main/java/edu/hitsz/aircraftwar/ui/screen/OnlineScreens.kt
+[battle]: app/src/main/java/edu/hitsz/aircraftwar/network/BattleClient.kt
+[cloud]: app/src/main/java/edu/hitsz/aircraftwar/network/CloudRankClient.kt
+[server]: server/
 [theme]: app/src/main/java/edu/hitsz/aircraftwar/ui/theme/Theme.kt
 [controls]: app/src/main/java/edu/hitsz/aircraftwar/ui/screen/MonoControls.kt
 [config]: app/src/main/java/edu/hitsz/aircraftwar/model/GameConfig.kt

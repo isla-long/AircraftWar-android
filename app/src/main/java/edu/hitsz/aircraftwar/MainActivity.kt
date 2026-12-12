@@ -18,19 +18,27 @@ import edu.hitsz.aircraftwar.data.dao.GradeDao
 import edu.hitsz.aircraftwar.data.dao.GradeDaoSqliteImpl
 import edu.hitsz.aircraftwar.data.db.RankDbHelper
 import edu.hitsz.aircraftwar.model.CustomGameConfig
+import edu.hitsz.aircraftwar.network.CloudSubmission
+import edu.hitsz.aircraftwar.network.NetworkEndpoint
+import edu.hitsz.aircraftwar.ui.screen.BattleSessionScreen
+import edu.hitsz.aircraftwar.ui.screen.CloudRankScreen
 import edu.hitsz.aircraftwar.ui.screen.CustomGameScreen
 import edu.hitsz.aircraftwar.ui.screen.GameScreen
 import edu.hitsz.aircraftwar.ui.screen.HomeScreen
+import edu.hitsz.aircraftwar.ui.screen.OnlineLobbyScreen
 import edu.hitsz.aircraftwar.ui.screen.RankScreen
 import edu.hitsz.aircraftwar.ui.theme.AircraftWarTheme
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-sealed interface AppScreen {
+private sealed interface AppScreen {
     data object Home : AppScreen
     data object CustomSetup : AppScreen
     data class Game(val difficulty: Int, val customConfig: CustomGameConfig? = null) : AppScreen
     data class Rank(val difficultyFilter: Int? = null) : AppScreen
+    data object OnlineLobby : AppScreen
+    data object Battle : AppScreen
+    data class CloudRank(val submission: CloudSubmission? = null) : AppScreen
 }
 
 class MainActivity : ComponentActivity() {
@@ -59,8 +67,20 @@ class MainActivity : ComponentActivity() {
                 var selectedDifficulty by remember { mutableStateOf(2) }
                 var musicEnabled by remember { mutableStateOf(true) }
                 var customConfig by remember { mutableStateOf(customConfigStore.load()) }
+                var endpoint by remember { mutableStateOf(NetworkEndpoint.load(this@MainActivity)) }
 
-                val lightBars = currentScreen !is AppScreen.Game
+                fun updateAudio(enabled: Boolean) {
+                    musicEnabled = enabled
+                    audioCoordinator.setAudioEnabled(enabled)
+                }
+
+                fun useEndpoint(address: NetworkEndpoint, next: AppScreen) {
+                    address.save(this@MainActivity)
+                    endpoint = address
+                    currentScreen = next
+                }
+
+                val lightBars = currentScreen !is AppScreen.Game && currentScreen != AppScreen.Battle
                 SideEffect {
                     WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = lightBars
@@ -76,10 +96,7 @@ class MainActivity : ComponentActivity() {
                             selectedDifficulty = selectedDifficulty,
                             onSelectDifficulty = { selectedDifficulty = it },
                             musicEnabled = musicEnabled,
-                            onToggleMusic = { enabled ->
-                                musicEnabled = enabled
-                                audioCoordinator.setAudioEnabled(enabled)
-                            },
+                            onToggleMusic = ::updateAudio,
                             onStartGame = {
                                 currentScreen = AppScreen.Game(selectedDifficulty)
                             },
@@ -88,7 +105,8 @@ class MainActivity : ComponentActivity() {
                             },
                             onOpenCustomConfig = {
                                 currentScreen = AppScreen.CustomSetup
-                            }
+                            },
+                            onOpenOnline = { currentScreen = AppScreen.OnlineLobby }
                         )
                     }
 
@@ -115,10 +133,7 @@ class MainActivity : ComponentActivity() {
                             customConfig = screen.customConfig,
                             initialPlayerName = playerName,
                             musicEnabled = musicEnabled,
-                            onToggleMusic = { enabled ->
-                                musicEnabled = enabled
-                                audioCoordinator.setAudioEnabled(enabled)
-                            },
+                            onToggleMusic = ::updateAudio,
                             audioCoordinator = audioCoordinator,
                             musicManager = musicManager,
                             onSaveScoreAndGoRank = { name, score, diff ->
@@ -131,6 +146,11 @@ class MainActivity : ComponentActivity() {
                             },
                             onExitToHome = {
                                 currentScreen = AppScreen.Home
+                            },
+                            onOpenCloudRank = { name, score, diff ->
+                                val rankDifficulty =
+                                    if (screen.customConfig == null) diff else CustomGameConfig.RANK_DIFFICULTY
+                                currentScreen = AppScreen.CloudRank(CloudSubmission(name.ifBlank { "Player" }, score, rankDifficulty))
                             }
                         )
                     }
@@ -144,6 +164,42 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
+
+                    AppScreen.OnlineLobby -> OnlineLobbyScreen(
+                        endpoint = endpoint,
+                        onBattle = { useEndpoint(it, AppScreen.Battle) },
+                        onCloudRank = { useEndpoint(it, AppScreen.CloudRank()) },
+                        onBack = { currentScreen = AppScreen.Home }
+                    )
+
+                    AppScreen.Battle -> BattleSessionScreen(
+                        endpoint = endpoint,
+                        name = playerName,
+                        onExit = { currentScreen = AppScreen.OnlineLobby }
+                    ) { match, reportProgress ->
+                        GameScreen(
+                            difficulty = match.difficulty,
+                            initialPlayerName = playerName,
+                            musicEnabled = musicEnabled,
+                            onToggleMusic = ::updateAudio,
+                            audioCoordinator = audioCoordinator,
+                            musicManager = musicManager,
+                            onExitToHome = { currentScreen = AppScreen.OnlineLobby },
+                            battle = match,
+                            reportBattleProgress = reportProgress,
+                            onOpenCloudRank = { name, score, difficulty ->
+                                currentScreen = AppScreen.CloudRank(
+                                    CloudSubmission(name.ifBlank { "Player" }, score, difficulty)
+                                )
+                            }
+                        )
+                    }
+
+                    is AppScreen.CloudRank -> CloudRankScreen(
+                        endpoint = endpoint,
+                        submission = screen.submission,
+                        onBack = { currentScreen = AppScreen.OnlineLobby }
+                    )
                 }
             }
         }

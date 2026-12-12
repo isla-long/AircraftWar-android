@@ -57,6 +57,8 @@ import edu.hitsz.aircraftwar.model.CustomGameConfig
 import edu.hitsz.aircraftwar.model.GameConstants
 import edu.hitsz.aircraftwar.model.SpriteSize
 import edu.hitsz.aircraftwar.model.SpriteType
+import edu.hitsz.aircraftwar.network.BattleOutcome
+import edu.hitsz.aircraftwar.network.BattleState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -105,16 +107,19 @@ private class SpriteAssetCache(context: Context, difficulty: Int) {
 }
 
 @Composable
-fun GameScreen(
+internal fun GameScreen(
     difficulty: Int,
     initialPlayerName: String,
     musicEnabled: Boolean,
     onToggleMusic: (Boolean) -> Unit,
     audioCoordinator: GameAudioCoordinator,
     musicManager: MusicPlayerManager,
-    onSaveScoreAndGoRank: (name: String, score: Int, difficulty: Int) -> Unit,
     onExitToHome: () -> Unit,
-    customConfig: CustomGameConfig? = null
+    onSaveScoreAndGoRank: ((name: String, score: Int, difficulty: Int) -> Unit)? = null,
+    customConfig: CustomGameConfig? = null,
+    battle: BattleState.Match? = null,
+    reportBattleProgress: ((Int, Boolean) -> Unit)? = null,
+    onOpenCloudRank: ((String, Int, Int) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -134,6 +139,10 @@ fun GameScreen(
         )
     }
     var uiState by remember(engine) { mutableStateOf(engine.buildUiState()) }
+
+    LaunchedEffect(uiState.score, uiState.isGameOver) {
+        reportBattleProgress?.invoke(uiState.score, uiState.isGameOver)
+    }
 
     fun setManualPause(paused: Boolean) {
         manualPaused = paused
@@ -238,11 +247,31 @@ fun GameScreen(
             bossHealth = uiState.bossHpRatio.takeIf { uiState.bossActive },
             musicEnabled = musicEnabled,
             onToggleMusic = { onToggleMusic(!musicEnabled) },
-            onPause = { setManualPause(true) }
+            onPause = { setManualPause(true) },
+            battle = battle
         )
     }
 
-    if (uiState.isGameOver) {
+    if (uiState.isGameOver && battle != null) {
+        GameDialog(onDismiss = onExitToHome) {
+            val result = when (battle.outcome) {
+                BattleOutcome.WIN -> "对战获胜"
+                BattleOutcome.LOSE -> "对战落败"
+                BattleOutcome.DRAW -> "对战平局"
+                null -> "等待对手结束"
+            }
+            HudText(result, MaterialTheme.typography.headlineMedium)
+            HudText(
+                "我的分数 ${if (battle.outcome == null) uiState.score else battle.yourScore}",
+                MaterialTheme.typography.titleMedium
+            )
+            HudText("${battle.opponentName}  ${battle.opponentScore} 分", MaterialTheme.typography.titleMedium)
+            if (battle.outcome != null && onOpenCloudRank != null) {
+                GameAction("上传云榜") { onOpenCloudRank(initialPlayerName, battle.yourScore, difficulty) }
+            }
+            GameAction(if (battle.outcome == null) "退出对战" else "返回联机大厅", onExitToHome)
+        }
+    } else if (uiState.isGameOver) {
         GameDialog(onDismiss = onExitToHome) {
             HudText("游戏结束", MaterialTheme.typography.titleMedium)
             HudText("${uiState.score} 分", MaterialTheme.typography.headlineLarge)
@@ -263,12 +292,14 @@ fun GameScreen(
                     cursorColor = Color.White
                 )
             )
-            GameAction(
-                text = "保存并查看排行",
-                onClick = {
+            if (onSaveScoreAndGoRank != null) {
+                GameAction("保存并查看排行") {
                     onSaveScoreAndGoRank(playerName.ifBlank { "Player" }, uiState.score, difficulty)
                 }
-            )
+            }
+            if (onOpenCloudRank != null) {
+                GameAction("上传云榜") { onOpenCloudRank(playerName, uiState.score, difficulty) }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
@@ -284,13 +315,13 @@ fun GameScreen(
         GameDialog(onDismiss = { setManualPause(false) }) {
             HudText("游戏暂停", MaterialTheme.typography.headlineLarge)
             GameAction("继续游戏") { setManualPause(false) }
-            GameAction("返回首页", onExitToHome)
+            GameAction(if (battle == null) "返回首页" else "退出对战", onExitToHome)
         }
     }
 }
 
 @Composable
-private fun GameAction(text: String, onClick: () -> Unit) {
+internal fun GameAction(text: String, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp)) {
         Text(
             text,

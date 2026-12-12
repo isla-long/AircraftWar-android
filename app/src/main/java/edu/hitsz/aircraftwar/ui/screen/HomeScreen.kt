@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +91,8 @@ fun HomeScreen(
     onToggleMusic: (Boolean) -> Unit,
     onStartGame: () -> Unit,
     onOpenLeaderboard: () -> Unit,
-    onOpenCustomConfig: () -> Unit
+    onOpenCustomConfig: () -> Unit,
+    onOpenOnline: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -163,14 +165,28 @@ fun HomeScreen(
                 }
 
                 DifficultyPicker(selectedDifficulty, onSelectDifficulty)
-                OutlinedButton(
-                    onClick = onOpenCustomConfig,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    border = MonoBorder
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(19.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("自定义对局")
+                    OutlinedButton(
+                        onClick = onOpenCustomConfig,
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        border = MonoBorder
+                    ) {
+                        Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("自定义对局")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenOnline,
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        border = MonoBorder
+                    ) {
+                        Icon(Icons.Default.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("联机大厅")
+                    }
                 }
             }
 
