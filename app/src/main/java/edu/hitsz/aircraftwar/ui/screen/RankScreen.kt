@@ -275,7 +275,7 @@ private fun EmptyLeaderboard(modifier: Modifier = Modifier) {
             }
             Text("暂无成绩", style = MaterialTheme.typography.titleMedium)
             Text(
-                "完成一局游戏，或手动添加成绩。",
+                "完成一局游戏/手动添加成绩。",
                 color = MonoPalette.MutedGray,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center

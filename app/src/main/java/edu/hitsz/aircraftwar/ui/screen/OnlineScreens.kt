@@ -111,7 +111,7 @@ internal fun OnlineLobbyScreen(
                     }
                     Text(
                         if (invalid) "请输入有效的地址与端口（1–65535）。"
-                        else "模拟器可用 10.0.2.2，真机填写服务器的局域网 IP。",
+                        else "输入服务器进程的ip和端口号",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (invalid) MonoPalette.InkBlack else MonoPalette.MutedGray
                     )

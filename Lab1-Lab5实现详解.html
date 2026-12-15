@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从 Lab 1 到 Lab 5 逐章解析 AircraftWar2026 的 Java Swing 基线、Android 迁移、SQLite 和双人联机。">
+  <title>《飞机大战》Lab 1–5 实现详解</title>
+  <style>
+:root {
+    color-scheme: light;
+    --paper: #f4f5f1;
+    --surface: #fff;
+    --ink: #182423;
+    --muted: #4c5e5b;
+    --line: #d9e3dd;
+    --accent: #075f52;
+    --tint: #edf6f0;
+    --night: #162824;
+    --night-soft: #223c35;
+    --soft-gold: #f7e5bc;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --text: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-family: var(--text);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); background: var(--paper); font-size: 16px; line-height: 1.77; }
+a { color: var(--accent); text-underline-offset: .16em; }
+a:hover { text-decoration-thickness: 2px; }
+button { font: inherit; }
+button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid #138677;
+    outline-offset: 4px;
+}
+.skip { position: fixed; top: .6rem; left: .6rem; z-index: 3; padding: .5rem .85rem; background: #fff; transform: translateY(-150%); }
+.skip:focus { transform: none; }
+.topbar { border-bottom: 1px solid var(--line); background: var(--surface); }
+.topbar-inner, .container { width: min(1280px, 100% - 3rem); margin-inline: auto; }
+.topbar-inner { min-height: 62px; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.brand { color: var(--ink); text-decoration: none; font-weight: 780; letter-spacing: -.025em; }
+.top-actions { display: flex; align-items: center; gap: .85rem; font-size: .86rem; }
+.top-actions a { font-weight: 720; }
+.ghost, .filled {
+    display: inline-flex; flex: none; justify-content: center; align-items: center; 
+    min-height: 41px; border: 1px solid var(--line); border-radius: .62rem; padding: .31rem .78rem;
+    background: var(--surface); color: var(--ink); font-weight: 700; font-size: .88rem; cursor: pointer;
+}
+.filled { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ghost:hover:not(:disabled) { background: var(--tint); }
+.filled:hover:not(:disabled) { background: #084a41; }
+button:disabled { opacity: .5; cursor: default; }
+[hidden] { display: none !important; }
+.hero {
+    isolation: isolate;
+    border-radius: 1.35rem;
+    margin: 1.5rem 0 1.7rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.22fr) minmax(250px, .78fr);
+    gap: clamp(1rem, 4vw, 4rem);
+    align-items: center;
+    background: radial-gradient(ellipse at 88% 20%, #2b5046, transparent 56%), var(--night);
+    color: #f4fcf7;
+    padding: clamp(1.55rem, 5vw, 4.1rem);
+}
+.kicker, .lab-label { margin: 0; font-weight: 760; font-size: .78rem; letter-spacing: .085em; }
+.kicker { color: #bce3d1; }
+.lab-label { color: var(--accent); }
+.hero h1 {
+    font-size: clamp(2.1rem, 4.1vw, 4.2rem);
+    line-height: 1.18;
+    letter-spacing: -.055em;
+    margin: .42rem 0 1.05rem;
+    font-weight: 820;
+}
+.hero h1 small { display: block; margin-top: .52rem; font-weight: 640; font-size: .46em; color: #c7e5d8; letter-spacing: -.018em; }
+.hero p.summary { color: #d7e8e0; margin: 0; max-width: 45rem; }
+.hero-map { display: grid; align-content: center; gap: .55rem; }
+.map-node { background: #eff9f2; color: #1c3e33; border-radius: .74rem; padding: .65rem .85rem; line-height: 1.45; }
+.map-node small { display: block; color: #355c50; margin-top: .16rem; }
+.map-edge { color: #badacc; font-size: .78rem; padding-left: .9rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 215px) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.sidebar { position: sticky; top: 1rem; border: 1px solid var(--line); background: var(--surface); padding: 1rem .65rem .72rem; border-radius: .9rem; }
+.sidebar h2 { font-size: .87rem; margin: 0 .6rem .5rem; color: var(--muted); }
+.sidebar ol { list-style: none; margin: 0; padding: 0; }
+.sidebar a {
+    display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); align-items: center;
+    padding: .53rem .6rem; margin: .16rem 0; line-height: 1.35; border-radius: .5rem;
+    color: var(--ink); text-decoration: none; font-size: .82rem; font-weight: 690;
+}
+.sidebar a span { color: var(--accent); font-family: var(--mono); font-size: .72rem; }
+.sidebar a:hover, .sidebar a[aria-current="location"] { background: var(--tint); }
+.chapter {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 1.05rem;
+    margin-bottom: 1.2rem; padding: clamp(1.1rem, 3.5vw, 2.6rem);
+    scroll-margin-top: 1rem;
+}
+.chapter-header { padding-bottom: .95rem; margin-bottom: 1.15rem; border-bottom: 1px solid var(--line); }
+.chapter h2, .chapter h3, .chapter h4 { line-height: 1.36; }
+.chapter h2 { font-size: clamp(1.55rem, 3vw, 2.4rem); letter-spacing: -.035em; margin: .16rem 0 .6rem; }
+.chapter h3 { margin: 1.75rem 0 .52rem; font-size: clamp(1.14rem, 1.7vw, 1.42rem); letter-spacing: -.015em; }
+.chapter h4 { font-size: 1.02rem; margin: 1.16rem 0 .4rem; }
+.chapter p, .chapter ul, .chapter ol { margin: .44rem 0 .83rem; }
+.chapter li { margin: .28rem 0; }
+.chapter .lead { color: var(--muted); margin: 0; max-width: 65rem; }
+.chapter figcaption { font-size: .84rem; line-height: 1.6; }
+.meta { color: var(--muted); font-size: .875rem; }
+.chapter p code, .chapter li code, .chapter td code, .chapter th code, .chapter h3 code,
+.note code, summary code, .diagram code {
+    font: .91em var(--mono); background: #edf2ee; color: #184a3d; padding: .14em .24em;
+    border-radius: .22rem; overflow-wrap: anywhere;
+}
+.diagram { margin: 1.05rem 0 1.15rem; }
+.flow {
+    list-style: none; padding: 0; margin: 0; display: grid;
+    grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 1.05rem;
+}
+.flow li {
+    min-width: 0; position: relative; background: var(--tint); border: 1px solid #d2e5d9; padding: .63rem .7rem;
+    border-radius: .65rem; font-size: .82rem; line-height: 1.55; overflow-wrap: anywhere; margin: 0;
+}
+.flow li:not(:last-child)::after {
+    content: "›"; color: var(--accent); position: absolute; right: -.76rem; top: 50%;
+    transform: translateY(-52%); font-size: 1.26rem; z-index: 1;
+}
+.flow strong { display: block; color: #163f34; margin-bottom: .1rem; }
+.diagram figcaption { margin-top: .42rem; color: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: .95rem 0; }
+.panel, .note {
+    border: 1px solid var(--line); background: #fafcf9; border-radius: .7rem; padding: .65rem .85rem;
+}
+.panel h4, .note h4 { margin: .25rem 0 .22rem; }
+.note { margin: .92rem 0; border-left: 4px solid var(--accent); background: var(--tint); }
+.note p:last-child, .panel p:last-child { margin-bottom: .25rem; }
+.note .eyeline { margin-top: .12rem; font-weight: 760; color: #16493e; }
+.table-wrap { max-width: 100%; overflow-x: auto; margin: .86rem 0 1.1rem; border: 1px solid var(--line); border-radius: .72rem; }
+table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: .9rem; line-height: 1.62; }
+th, td { padding: .58rem .68rem; vertical-align: top; text-align: left; }
+thead { background: #edf4ee; color: #234339; }
+tbody tr:not(:last-child) { border-bottom: 1px solid #e5ece6; }
+tbody tr:nth-child(even) { background: #fafcf9; }
+th:first-child, td:first-child { min-width: 5.7rem; }
+tt, .source-link { font-family: var(--mono); overflow-wrap: anywhere; }
+.source-line { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: .18rem .48rem; }
+.source-line .range { opacity: .78; white-space: nowrap; }
+.codefigure {
+    margin: 1rem 0 1.15rem; background: #172824; border: 1px solid #294339; color: #e4f5eb; border-radius: .77rem;
+    overflow: hidden;
+}
+.codefigure .codecaption {
+    margin: 0; display: flex; gap: .55rem; flex-wrap: wrap; justify-content: space-between;
+    align-items: center; padding: .55rem .8rem; border-bottom: 1px solid #3b574c;
+    background: #213a32; color: #e0eee7; font-size: .81rem;
+}
+.codefigure .source-link { color: #cbf1dc; overflow-wrap: anywhere; }
+.codefigure .range { color: #d4e8dc; }
+.codefigure pre {
+    margin: 0; padding: .62rem .8rem .74rem; overflow: auto; max-width: 100%;
+    font: .81rem/1.58 var(--mono); tab-size: 4; white-space: pre;
+}
+.codefigure code { font: inherit; }
+.codefigure .ln {
+    display: inline-block; width: 3.4em; padding-right: .7rem; text-align: right;
+    color: #a2beb0; user-select: none;
+}
+.codefigure .token-key { color: #f5d99a; }
+.codefigure .token-str { color: #b3e7ba; }
+.codefigure .token-comment { color: #abc7bf; }
+.codefigure .token-num { color: #a8dbf3; }
+.command { margin: .75rem 0 1.05rem; border: 1px solid #cfddd2; border-radius: .6rem; }
+.command pre { margin: 0; padding: .62rem .77rem; white-space: pre; overflow: auto; background: #f4f8f4; color: #1c372f; font: .85rem/1.55 var(--mono); }
+details { margin: .8rem 0; border: 1px solid var(--line); border-radius: .7rem; padding: .55rem .78rem; }
+summary { cursor: pointer; color: var(--accent); font-weight: 730; }
+details > :last-child:not(summary) { margin-bottom: .35rem; }
+.trace { margin: .95rem 0 1.2rem; border: 1px solid #caddd1; border-radius: .88rem; overflow: hidden; }
+.trace-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .73rem .9rem; background: var(--tint); }
+.trace-head h4 { margin: 0; }
+.trace-count { font: .83rem var(--mono); color: var(--accent); white-space: nowrap; }
+.trace-body { padding: .7rem .9rem .88rem; }
+.trace-body p { margin: .58rem 0; }
+.players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.player { padding: .5rem .72rem; border: 1px solid var(--line); border-radius: .65rem; }
+.player strong { display: block; font: 750 1.2rem/1.35 var(--mono); color: #16473c; }
+.player small { color: var(--muted); }
+.trace-message { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding: .63rem .72rem; border-radius: .58rem; background: #f1f5f1; color: #1d3d31; font: .85rem/1.52 var(--mono); }
+.trace-controls { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .65rem; }
+.trace-title { font-weight: 760; color: #263b36; }
+.steps { padding-left: 1.53rem; }
+.steps li::marker { color: var(--accent); font-weight: 760; }
+main > footer { color: var(--muted); padding-bottom: 1.35rem; font-size: .84rem; }
+@media (max-width: 950px) {
+    .layout { grid-template-columns: minmax(0, 175px) minmax(0, 1fr); }
+    .flow { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+    .flow li:not(:last-child)::after { content: none; }
+}
+@media (max-width: 700px) {
+    body { font-size: .95rem; }
+    .topbar-inner, .container { width: calc(100% - 1.25rem); }
+    .hero { grid-template-columns: minmax(0, 1fr); margin: .8rem 0; padding: 1.18rem; border-radius: .9rem; }
+    .hero-map { gap: .4rem; }
+    .layout { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+    .sidebar { position: static; }
+    .sidebar ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chapter { padding: 1.03rem; }
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    th, td { padding: .43rem .47rem; }
+    .table-wrap table.wide { min-width: 31rem; }
+    .trace-controls .ghost, .trace-controls .filled { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+    :root { color-scheme: light; }
+    body { background: #fff; font-size: 10pt; }
+    .topbar, .sidebar, .trace-controls, .skip { display: none; }
+    .container { width: auto; }
+    .layout, .hero { display: block; }
+    .hero, .chapter, .codefigure { border: 1px solid #c6d0c9; padding: .5rem .8rem; margin: .5rem 0; box-shadow: none; color: #142421; background: #fff; }
+    .hero h1 { font-size: 26pt; margin: .2rem 0 .45rem; }
+    .hero h1 small, .hero p.summary, .kicker, .map-edge { color: #244c40; }
+    .hero-map { margin-top: .45rem; }
+    .codefigure .codecaption { background: #eef2ef; color: #173a29; }
+    .codefigure .source-link, .codefigure .range, .codefigure .ln, .codefigure [class^="token-"] { color: #213d36; }
+    .codefigure pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 8pt; }
+    .chapter h2, .chapter h3, .chapter h4 { break-after: avoid; }
+    .table-wrap, .note, .diagram, .codefigure, .trace { break-inside: avoid; }
+}
+
+  </style>
+</head>
+<body id="top">
+  <a class="skip" href="#index">跳到正文</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">AircraftWar2026</a>
+      <div class="top-actions">
+        <a href="#verify">运行与验收</a>
+        <button class="ghost" type="button" id="print-guide" hidden>打印</button>
+      </div>
+    </div>
+  </header>
+  <main class="container">
+    <header class="hero">
+      <div>
+        <p class="kicker">软件构造实践</p>
+        <h1>《飞机大战》<small>Lab 1–5 实现详解</small></h1>
+        <p class="summary">从 Java Swing 原版到 Android 对局，再到本地 SQLite 和双人联网。按实验顺序阅读实现步骤、关键代码与数据流。</p>
+      </div>
+      <div class="hero-map" aria-label="项目演进路线">
+        <div class="map-node"><strong>Java Swing 原版</strong><small>窗口、定时器、飞行物、射击策略与成绩文本</small></div>
+        <div class="map-edge" aria-hidden="true">↓ 迁移业务规则与资源</div>
+        <div class="map-node"><strong>Android 客户端</strong><small>Kotlin、Compose、触控、本地 SQLite</small></div>
+        <div class="map-edge" aria-hidden="true">↕ 实时比分与成绩查询</div>
+        <div class="map-node"><strong>独立 Java 服务端</strong><small>TCP 8888 对战 · HTTP 8080 云榜</small></div>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <nav aria-label="章节目录">
+          <h2>章节目录</h2>
+          <ol>
+            <li><a href="#index"><span>导读</span>实验路线</a></li>
+            <li><a href="#lab1"><span>LAB 1</span>基础与开题</a></li>
+            <li><a href="#lab2"><span>LAB 2</span>游戏核心迁移</a></li>
+            <li><a href="#lab3"><span>LAB 3</span>界面与音效</a></li>
+            <li><a href="#lab4"><span>LAB 4</span>本地排行</a></li>
+            <li><a href="#lab5"><span>LAB 5</span>联机与云榜</a></li>
+            <li><a href="#verify"><span>验收</span>运行与检查</a></li>
+            <li><a href="#sources"><span>索引</span>源码与资料</a></li>
+          </ol>
+        </nav>
+      </aside>
+      <article aria-label="五个实验的实现说明">
+    <section class="chapter" id="index" aria-labelledby="index-title">
+      <header class="chapter-header">
+        <h2 id="index-title">五个实验如何衔接</h2>
+        <p class="lead">先确定迁移边界，再实现能运行的对局，最后把成绩分别接入手机本地存储与联网服务。</p>
+      </header>
+      <div class="table-wrap" tabindex="0" aria-label="五个实验的任务与代码入口">
+        <table class="wide">
+          <thead><tr><th scope="col">实验</th><th scope="col">这个阶段解决的问题</th><th scope="col">从哪段代码读起</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="#lab1">Lab 1</a></th><td>理解 Android 工程和应用入口，完成开题与迁移拆分。</td><td><code>AndroidManifest.xml</code>、<code>MainActivity.onCreate()</code>、开题任务书</td></tr>
+            <tr><th scope="row"><a href="#lab2">Lab 2</a></th><td>把 Java 的模拟规则、对象和资源接到 Android 上，完成可触控的单人对局。</td><td><code>GameTemplate.step()</code>、<code>AircraftWarEngine.tickFrame()</code>、<code>GameScreen</code></td></tr>
+            <tr><th scope="row"><a href="#lab3">Lab 3</a></th><td>实现界面切换、难度选择、暂停、背景乐和短音效。</td><td><code>AppScreen</code>、<code>HomeScreen</code>、<code>AudioManagers.kt</code></td></tr>
+            <tr><th scope="row"><a href="#lab4">Lab 4</a></th><td>把成绩保存到 SQLite，交给可复用的排行榜列表展示和删除。</td><td><code>GradeDaoSqliteImpl</code>、<code>RankAdapter.getView()</code></td></tr>
+            <tr><th scope="row"><a href="#lab5">Lab 5</a></th><td>由 Java 服务端配对与同步分数，同时提供跨设备查询的云榜。</td><td><code>BattleClient</code>、<code>BattleServer.Match</code>、<code>CloudRanks</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="meta">实验划分采用实验一讲义的课程总表。Java 片段来自实验归档中的 <code>Lab1/AircraftWar-base</code>，对应的是迁移基线。Android 和服务端片段来自当前工程，片段标题给出源文件与行号。</p>
+    </section>
+
+    <section class="chapter" id="lab1" aria-labelledby="lab1-title">
+      <header class="chapter-header">
+        <p class="lab-label">LAB 1</p>
+        <h2 id="lab1-title">Android 开发基础与开题</h2>
+        <p class="lead">确立项目目标和代码复用边界，把一个从 <code>main()</code> 启动的窗口程序，接入 Android 管理的应用入口。</p>
+      </header>
+
+      <h3>1.1 开题时如何拆分工作</h3>
+      <p>讲义的交付物是任务书，内容包括项目概述、原功能迁移分析、至少两项网络功能设计、分工和预期成果。项目选用归档里的 Java Swing《飞机大战》作为起点，它已有敌机、子弹、道具、难度和本地成绩。开题时按代码依赖划分了四类工作。</p>
+      <div class="table-wrap" tabindex="0" aria-label="迁移时可复用与需要适配的代码">
+        <table>
+          <thead><tr><th scope="col">原模块</th><th scope="col">处理方式</th><th scope="col">依据</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">规则与对象</th><td>保留移动、射击、碰撞、敌机生成与计分的算法，再翻译成 Kotlin。</td><td>位置、速度、生命值等业务数据可以用同一套逻辑坐标表达。</td></tr>
+            <tr><th scope="row">窗口和输入</th><td>把 <code>JFrame</code>、<code>JPanel</code>、<code>MouseAdapter</code> 迁到 Activity、Compose 和触控手势。</td><td>Android 负责组件生命周期，用户通过触屏操作，屏幕尺寸也可变化。</td></tr>
+            <tr><th scope="row">图像和声音</th><td>保留原位图与 WAV 资源，重新接入 <code>R.drawable</code>、<code>R.raw</code> 和 Android 播放 API。</td><td>素材文件可复用，桌面的相对路径和播放方式由平台决定。</td></tr>
+            <tr><th scope="row">成绩与联网</th><td>沿用 DAO 作为访问抽象，Android 本地榜改用 SQLite，再由独立 Java 服务端支持对战和云榜。</td><td>界面、存储实现和网络通信可以分开开发和验收。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>开题任务书规划了云端排行榜与账号登录、云存档。后续实验按讲义落地的是双人联机与云排行榜，具体以 <a href="#lab5">Lab 5 的服务端与客户端代码</a> 为准。</p>
+
+      <h3>1.2 Java 原版从哪里启动</h3>
+      <ol class="steps">
+        <li><code>application/Main.java</code> 的 <code>main()</code> 创建 <code>JFrame</code>，将 <code>DifficultySelect</code> 的面板作为窗口内容。</li>
+        <li><code>DifficultySelect.java</code> 从文本框读取玩家名与难度，构造 <code>Game(difficulty, name)</code>，把它加入对局窗口后调用 <code>game.action()</code>。</li>
+        <li><code>Game</code> 继承 <code>GameTemplate</code>，一边执行规则，一边作为 Swing 面板绘图。<code>Game.checkResultAction()</code> 结束定时任务，把成绩交给 DAO，随后创建 <code>gradesList</code> 表格窗口。</li>
+      </ol>
+      <figure class="codefigure" id="code-swing-main" data-source="Lab1/AircraftWar-base/src/edu/hitsz/application/Main.java" data-start="14" data-end="31"><figcaption class="codecaption"><strong>Swing 程序入口</strong><span class="source-line"><span class="source-link" title="Lab1/AircraftWar-base/src/edu/hitsz/application/Main.java">归档 · Main.java</span><span class="range">第 14–31 行</span></span></figcaption><pre tabindex="0" aria-label="Swing 程序入口"><code><span class="ln" aria-hidden="true">14</span><span class="source-code"><span class="token-key">public</span> <span class="token-key">static</span> <span class="token-key">final</span> int WINDOW_WIDTH = <span class="token-num">512</span>;</span>
+<span class="ln" aria-hidden="true">15</span><span class="source-code"><span class="token-key">public</span> <span class="token-key">static</span> <span class="token-key">final</span> int WINDOW_HEIGHT = <span class="token-num">768</span>;</span>
+<span class="ln" aria-hidden="true">16</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">17</span><span class="source-code"><span class="token-key">public</span> <span class="token-key">static</span> <span class="token-key">void</span> main(String[] args) {</span>
+<span class="ln" aria-hidden="true">18</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">19</span><span class="source-code">    System.out.println(<span class="token-str">&quot;Hello Aircraft War&quot;</span>);</span>
+<span class="ln" aria-hidden="true">20</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">21</span><span class="source-code">    <span class="token-comment">// 获得屏幕的分辨率，初始化 Frame</span></span>
+<span class="ln" aria-hidden="true">22</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">23</span><span class="source-code">    Dimension screensize = Toolkit.getDefaultToolkit().getScreenSize();</span>
+<span class="ln" aria-hidden="true">24</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">25</span><span class="source-code">    JFrame frame = <span class="token-key">new</span> JFrame(<span class="token-str">&quot;DifficultySelect&quot;</span>);</span>
+<span class="ln" aria-hidden="true">26</span><span class="source-code">    frame.setContentPane(<span class="token-key">new</span> DifficultySelect(frame).getMainPanel());</span>
+<span class="ln" aria-hidden="true">27</span><span class="source-code">    frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);</span>
+<span class="ln" aria-hidden="true">28</span><span class="source-code">    frame.setBounds((int)screensize.getWidth()/<span class="token-num">2</span>-<span class="token-num">100</span>,(int)screensize.getHeight()/<span class="token-num">2</span>,<span class="token-num">200</span>,<span class="token-num">200</span>);</span>
+<span class="ln" aria-hidden="true">29</span><span class="source-code">    frame.pack();</span>
+<span class="ln" aria-hidden="true">30</span><span class="source-code">    frame.setVisible(<span class="token-key">true</span>);</span>
+<span class="ln" aria-hidden="true">31</span><span class="source-code">}</span></code></pre></figure>
+
+      <h3>1.3 Android 工程与系统入口怎么接上</h3>
+      <ol class="steps">
+        <li><code>settings.gradle.kts</code> 声明 <code>:app</code>，应用模块配置 Android、Kotlin 和 Compose 插件。仓库的 Gradle Wrapper 固定为 8.9，插件与库版本集中在 <code>gradle/libs.versions.toml</code>。</li>
+        <li><code>AndroidManifest.xml</code> 为 <code>.MainActivity</code> 声明 <code>MAIN</code> 与 <code>LAUNCHER</code>，系统从桌面图标进入该 Activity。对局界面按竖屏布局。</li>
+        <li><code>MainActivity.onCreate()</code> 初始化音频、成绩与配置对象，调用 <code>setContent</code> 装载 <code>AircraftWarTheme</code> 和当前页面。Android 运行时调用 Activity 生命周期，Compose 根据状态选择画面。</li>
+        <li>用 Android Studio 同步并运行 <code>app</code>。Gradle 构建时编译 Kotlin、处理资源并生成 APK，系统安装后可通过启动页面验证入口和资源加载。</li>
+      </ol>
+      <figure class="codefigure" id="code-manifest-entry" data-source="app/src/main/AndroidManifest.xml" data-start="14" data-end="23"><figcaption class="codecaption"><strong>系统如何定位启动 Activity</strong><span class="source-line"><a class="source-link" href="app/src/main/AndroidManifest.xml" title="app/src/main/AndroidManifest.xml">AndroidManifest.xml</a><span class="range">第 14–23 行</span></span></figcaption><pre tabindex="0" aria-label="系统如何定位启动 Activity"><code><span class="ln" aria-hidden="true">14</span><span class="source-code">&lt;activity</span>
+<span class="ln" aria-hidden="true">15</span><span class="source-code">    android:name=<span class="token-str">&quot;.MainActivity&quot;</span></span>
+<span class="ln" aria-hidden="true">16</span><span class="source-code">    android:exported=<span class="token-str">&quot;true&quot;</span></span>
+<span class="ln" aria-hidden="true">17</span><span class="source-code">    android:screenOrientation=<span class="token-str">&quot;portrait&quot;</span></span>
+<span class="ln" aria-hidden="true">18</span><span class="source-code">    android:theme=<span class="token-str">&quot;@style/Theme.AircraftWar2026&quot;</span>&gt;</span>
+<span class="ln" aria-hidden="true">19</span><span class="source-code">    &lt;intent-filter&gt;</span>
+<span class="ln" aria-hidden="true">20</span><span class="source-code">        &lt;action android:name=<span class="token-str">&quot;android.intent.action.MAIN&quot;</span> /&gt;</span>
+<span class="ln" aria-hidden="true">21</span><span class="source-code">        &lt;category android:name=<span class="token-str">&quot;android.intent.category.LAUNCHER&quot;</span> /&gt;</span>
+<span class="ln" aria-hidden="true">22</span><span class="source-code">    &lt;/intent-filter&gt;</span>
+<span class="ln" aria-hidden="true">23</span><span class="source-code">&lt;/activity&gt;</span></code></pre></figure>
+      <div class="note">
+        <p class="eyeline">编译版本、目标版本与最低版本</p>
+        <p><code>compileSdk = 35</code> 决定编译可见的 Android API，<code>targetSdk = 35</code> 决定项目声明适配的系统行为，<code>minSdk = 30</code> 决定安装下限。Java/Kotlin 目标字节码设为 17，和手机的 API 级别是两套参数。</p>
+      </div>
+    </section>
+
+    <section class="chapter" id="lab2" aria-labelledby="lab2-title">
+      <header class="chapter-header">
+        <p class="lab-label">LAB 2</p>
+        <h2 id="lab2-title">迁移游戏核心、绘制与触控</h2>
+        <p class="lead">把「规则更新」「输入换算」「图像绘制」分开，使原 Java 版的主要玩法能在任意竖屏尺寸上运行。</p>
+      </header>
+
+      <h3>2.1 迁移一轮游戏主循环</h3>
+      <p>Java 版的 <code>GameTemplate.action()</code> 用 <code>TimerTask</code> 按 40 ms 周期执行游戏步骤，并请求 Swing 重绘。Android 将步骤移进 <code>GameTemplate.step()</code>，由 <code>AircraftWarEngine</code> 实现各个钩子，<code>GameScreen</code> 在 <code>LaunchedEffect(engine)</code> 里循环调用 <code>tickFrame()</code>。</p>
+      <figure class="codefigure" id="code-engine-step" data-source="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt" data-start="87" data-end="98"><figcaption class="codecaption"><strong>模板方法固定逻辑步的执行顺序</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt" title="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt">GameEngine.kt</a><span class="range">第 87–98 行</span></span></figcaption><pre tabindex="0" aria-label="模板方法固定逻辑步的执行顺序"><code><span class="ln" aria-hidden="true">87</span><span class="source-code"><span class="token-key">fun</span> step() {</span>
+<span class="ln" aria-hidden="true">88</span><span class="source-code">    observerAddAction()</span>
+<span class="ln" aria-hidden="true">89</span><span class="source-code">    enemyCreateAction()</span>
+<span class="ln" aria-hidden="true">90</span><span class="source-code">    timeAction()</span>
+<span class="ln" aria-hidden="true">91</span><span class="source-code">    shootAction()</span>
+<span class="ln" aria-hidden="true">92</span><span class="source-code">    bulletsMoveAction()</span>
+<span class="ln" aria-hidden="true">93</span><span class="source-code">    musicPlay()</span>
+<span class="ln" aria-hidden="true">94</span><span class="source-code">    aircraftsMoveAction()</span>
+<span class="ln" aria-hidden="true">95</span><span class="source-code">    crashCheckAction()</span>
+<span class="ln" aria-hidden="true">96</span><span class="source-code">    postProcessAction()</span>
+<span class="ln" aria-hidden="true">97</span><span class="source-code">    checkResultAction()</span>
+<span class="ln" aria-hidden="true">98</span><span class="source-code">}</span></code></pre></figure>
+      <div class="table-wrap" tabindex="0" aria-label="一次游戏逻辑步的处理顺序">
+        <table>
+          <thead><tr><th scope="col">顺序</th><th scope="col">职责</th><th scope="col">本步产生的结果</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">观察与生成</th><td><code>observerAddAction()</code> 给炸弹、冰冻道具去重注册观察者，<code>enemyCreateAction()</code> 根据周期和分数尝试生成敌机。</td><td>新敌机进入敌机表，首领可在到达门槛后加入。</td></tr>
+            <tr><th scope="row">计时与射击</th><td><code>timeAction()</code> 更新持续时间和难度节奏，<code>shootAction()</code> 从射击策略获得子弹。</td><td>双方弹幕入表，本步的射击和刷新计数可各自推进。</td></tr>
+            <tr><th scope="row">位移与音乐</th><td>更新子弹，检查普通/首领 BGM，再移动敌机和道具。</td><td>碰撞环节使用更新后的对象位置，音频只在状态变化时切换。</td></tr>
+            <tr><th scope="row">碰撞与收尾</th><td>检测命中、相撞和拾取，清掉失效对象，再检查英雄机生命是否归零。</td><td>产出本轮分数、生命变化、特效和结束状态。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>tickFrame()</code> 把引擎内部的可变对象转换成 <code>GameUiState</code>。例如敌机列表映射为一组包含坐标、精灵类型和冰冻标志的 <code>RenderSprite</code>。分数、玩家生命、首领生命比例和特效都随快照给到画面。页面把快照写进 <code>mutableStateOf</code>，Canvas 和 HUD 读取相应字段。重开时 <code>gameSessionKey</code> 增加，<code>remember</code> 创建新的引擎并重置英雄机。</p>
+      <figure class="codefigure" id="code-engine-frame" data-source="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt" data-start="170" data-end="180"><figcaption class="codecaption"><strong>引擎执行一步并返回快照</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt" title="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt">GameEngine.kt</a><span class="range">第 170–180 行</span></span></figcaption><pre tabindex="0" aria-label="引擎执行一步并返回快照"><code><span class="ln" aria-hidden="true">170</span><span class="source-code"><span class="token-key">fun</span> tickFrame(): GameUiState {</span>
+<span class="ln" aria-hidden="true">171</span><span class="source-code">    <span class="token-key">if</span> (!isPaused) {</span>
+<span class="ln" aria-hidden="true">172</span><span class="source-code">        combatEffects.removeAll { it.ageTicks + <span class="token-num">1</span> &gt;= it.type.durationTicks }</span>
+<span class="ln" aria-hidden="true">173</span><span class="source-code">        combatEffects.replaceAll { it.copy(ageTicks = it.ageTicks + <span class="token-num">1</span>) }</span>
+<span class="ln" aria-hidden="true">174</span><span class="source-code">        <span class="token-key">if</span> (!isGameOver) {</span>
+<span class="ln" aria-hidden="true">175</span><span class="source-code">            step()</span>
+<span class="ln" aria-hidden="true">176</span><span class="source-code">            backgroundOffsetY = (backgroundOffsetY + <span class="token-num">1.5f</span>) % GameConstants.WORLD_HEIGHT</span>
+<span class="ln" aria-hidden="true">177</span><span class="source-code">        }</span>
+<span class="ln" aria-hidden="true">178</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">179</span><span class="source-code">    <span class="token-key">return</span> buildUiState()</span>
+<span class="ln" aria-hidden="true">180</span><span class="source-code">}</span></code></pre></figure>
+      <figure class="codefigure" id="code-frame-loop" data-source="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt" data-start="180" data-end="186"><figcaption class="codecaption"><strong>Compose 启动对局协程</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt" title="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt">GameScreen.kt</a><span class="range">第 180–186 行</span></span></figcaption><pre tabindex="0" aria-label="Compose 启动对局协程"><code><span class="ln" aria-hidden="true">180</span><span class="source-code">LaunchedEffect(engine) {</span>
+<span class="ln" aria-hidden="true">181</span><span class="source-code">    <span class="token-key">while</span> (isActive) {</span>
+<span class="ln" aria-hidden="true">182</span><span class="source-code">        uiState = engine.tickFrame()</span>
+<span class="ln" aria-hidden="true">183</span><span class="source-code">        <span class="token-key">if</span> (uiState.isGameOver &amp;&amp; uiState.combatEffects.isEmpty()) break</span>
+<span class="ln" aria-hidden="true">184</span><span class="source-code">        delay(GameConstants.TICK_INTERVAL_MS)</span>
+<span class="ln" aria-hidden="true">185</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">186</span><span class="source-code">}</span></code></pre></figure>
+      <div class="note">
+        <p class="eyeline">40 ms 是逻辑计时单位</p>
+        <p>以 <code>1000 / 40 = 25</code> 步/秒换算设计参数，例如 250 步约等于 10 秒。协程每轮先运算再 <code>delay</code>，实际节奏还受执行耗时和调度影响。生命归零后，引擎停止推进玩法，保留数个逻辑步给剩余击毁特效淡出。</p>
+      </div>
+
+      <h3>2.2 对象层如何从 Java 映射到 Kotlin</h3>
+      <div class="table-wrap" tabindex="0" aria-label="飞行物模型迁移表">
+        <table>
+          <thead><tr><th scope="col">对象</th><th scope="col">Java 基线</th><th scope="col">Android 实现原理</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">共同基类</th><td><code>basic/AbstractFlyingObject.java</code></td><td><code>AbstractFlyingObject</code> 统一保存位置、速度、精灵类型、有效性和冻结计时。<code>forward()</code> 处理移动，<code>vanish()</code> 标记失效。</td></tr>
+            <tr><th scope="row">双方飞机</th><td><code>AbstractAircraft</code>、<code>HeroAircraft.getInstance()</code> 与敌机子类</td><td>飞机基类增加生命与射击策略。<code>object HeroAircraft</code> 是 Kotlin 单例，每局由引擎 <code>reset()</code> 设置初始生命、位置与单发火力。普通对局默认 1000 生命。</td></tr>
+            <tr><th scope="row">子弹</th><td><code>bullet/</code> 下的 <code>BaseBullet</code>、<code>HeroBullet</code>、<code>EnemyBullet</code></td><td>保留阵营和伤害值，两类分开维护，出界标记失效。碰撞环节按阵营判断可命中的目标。</td></tr>
+            <tr><th scope="row">道具</th><td><code>prop.java</code> 和各 <code>prop_*</code> 实现</td><td><code>Prop</code> 子类负责各自的 <code>beUsed()</code> 行为，拾取时通过多态调用。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.3 工厂、难度和射击策略</h3>
+      <p>Java 由 <code>Game.readconfig()</code> 读取 <code>difficulty-config</code> 文本。Android 的 <code>DifficultyRepository</code> 把数值写成五份 <code>DifficultyConfig</code>。引擎通过刷新计数触发生成，再按累计概率选工厂。例如普通档下，随机数落在 <code>[0, 0.60)</code> 生成普通敌机，落在 <code>[0.60, 0.80)</code> 生成精英，后两个区间分给精英 Plus 和精英 Pro。</p>
+      <figure class="codefigure" id="code-factory" data-source="app/src/main/java/edu/hitsz/aircraftwar/game/factory/GameFactories.kt" data-start="19" data-end="31"><figcaption class="codecaption"><strong>工厂方法创建不同敌机子类</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/factory/GameFactories.kt" title="app/src/main/java/edu/hitsz/aircraftwar/game/factory/GameFactories.kt">GameFactories.kt</a><span class="range">第 19–31 行</span></span></figcaption><pre tabindex="0" aria-label="工厂方法创建不同敌机子类"><code><span class="ln" aria-hidden="true">19</span><span class="source-code"><span class="token-key">interface</span> EnemyFactory {</span>
+<span class="ln" aria-hidden="true">20</span><span class="source-code">    <span class="token-key">fun</span> createAircraft(x: Float, y: Float, speedX: Float, speedY: Float, hp: Int): Enemy</span>
+<span class="ln" aria-hidden="true">21</span><span class="source-code">}</span>
+<span class="ln" aria-hidden="true">22</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">23</span><span class="source-code"><span class="token-key">class</span> MobEnemyFactory : EnemyFactory {</span>
+<span class="ln" aria-hidden="true">24</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> createAircraft(x: Float, y: Float, speedX: Float, speedY: Float, hp: Int): Enemy =</span>
+<span class="ln" aria-hidden="true">25</span><span class="source-code">        MobEnemy(x, y, speedX, speedY, hp)</span>
+<span class="ln" aria-hidden="true">26</span><span class="source-code">}</span>
+<span class="ln" aria-hidden="true">27</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">28</span><span class="source-code"><span class="token-key">class</span> EliteEnemyFactory : EnemyFactory {</span>
+<span class="ln" aria-hidden="true">29</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> createAircraft(x: Float, y: Float, speedX: Float, speedY: Float, hp: Int): Enemy =</span>
+<span class="ln" aria-hidden="true">30</span><span class="source-code">        EliteEnemy(x, y, speedX, speedY, hp)</span>
+<span class="ln" aria-hidden="true">31</span><span class="source-code">}</span></code></pre></figure>
+      <div class="table-wrap" tabindex="0" aria-label="五种难度的初始参数">
+        <table class="wide">
+          <thead><tr><th scope="col">难度</th><th scope="col">敌机上限参数</th><th scope="col">普通 / 精英 / Plus / Pro</th><th scope="col">初始刷新与射击</th><th scope="col">首领门槛</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">LV.1 简单</th><td>3</td><td>70% / 15% / 10% / 5%</td><td>20 步 ≈ 0.80 s</td><td>关闭</td></tr>
+            <tr><th scope="row">LV.2 普通</th><td>5</td><td>60% / 20% / 15% / 5%</td><td>15 步 ≈ 0.60 s</td><td>每 200 分推进门槛</td></tr>
+            <tr><th scope="row">LV.3 困难</th><td>5</td><td>50% / 25% / 15% / 10%</td><td>13 步 ≈ 0.52 s</td><td>每 150 分推进门槛</td></tr>
+            <tr><th scope="row">LV.4 专家</th><td>6</td><td>50% / 25% / 15% / 10%</td><td>12 步 ≈ 0.48 s</td><td>每 150 分推进门槛</td></tr>
+            <tr><th scope="row">LV.5 炼狱</th><td>6</td><td>40% / 20% / 20% / 20%</td><td>10 步 ≈ 0.40 s</td><td>每 150 分推进门槛</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>首领有单独的判定，满足当前分数 <code>score &gt;= nextBossScore</code>、允许首领且场上无存活首领时，在刷新轮次生成并推进下次门槛。因此单次得分跨过门槛也能触发。LV.3–5 允许后续首领生命递增。动态难度通过减小刷新周期、提高敌机下落速度与精英生命逐步加压，LV.3–5 还会缩短射击周期。</p>
+      <p>Java 射击接口 <code>Stratege</code> 对应 Kotlin <code>ShootStrategy</code>。引擎负责「何时射击」，飞机负责调用当前策略，策略负责「生成什么弹幕」。<code>Zero / Single / Double / Sector / Circle</code> 分别生成 0、1、2、3、20 发。单发用一个方向，双发改变左右出生位置，扇形给不同子弹不同横向速度，环形按圆周角度分配两个方向的速度。英雄机和敌机重用策略类，策略根据发射者创建对应阵营的子弹。</p>
+      <figure class="codefigure" id="code-shooting" data-source="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt" data-start="281" data-end="292"><figcaption class="codecaption"><strong>按独立射击计数交给飞机策略</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt" title="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt">GameEngine.kt</a><span class="range">第 281–292 行</span></span></figcaption><pre tabindex="0" aria-label="按独立射击计数交给飞机策略"><code><span class="ln" aria-hidden="true">281</span><span class="source-code"><span class="token-key">override</span> <span class="token-key">fun</span> shootAction() {</span>
+<span class="ln" aria-hidden="true">282</span><span class="source-code">    shootCounter++</span>
+<span class="ln" aria-hidden="true">283</span><span class="source-code">    <span class="token-key">if</span> (shootCounter &gt;= shootCycle) {</span>
+<span class="ln" aria-hidden="true">284</span><span class="source-code">        shootCounter = <span class="token-num">0</span></span>
+<span class="ln" aria-hidden="true">285</span><span class="source-code">        heroBullets.addAll(hero.shoot())</span>
+<span class="ln" aria-hidden="true">286</span><span class="source-code">        <span class="token-key">for</span> (e in enemies) {</span>
+<span class="ln" aria-hidden="true">287</span><span class="source-code">            <span class="token-key">if</span> (e.freezeTime == <span class="token-num">0</span> || e is ElitePlusEnemy) {</span>
+<span class="ln" aria-hidden="true">288</span><span class="source-code">                enemyBullets.addAll(e.shoot())</span>
+<span class="ln" aria-hidden="true">289</span><span class="source-code">            }</span>
+<span class="ln" aria-hidden="true">290</span><span class="source-code">        }</span>
+<span class="ln" aria-hidden="true">291</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">292</span><span class="source-code">}</span></code></pre></figure>
+
+      <h3>2.4 碰撞、计分和道具怎么衔接</h3>
+      <p>碰撞使用轴对齐矩形。先用 <code>SpriteType</code> 向 <code>spriteSizeProvider</code> 查找双方素材宽高，再看中心点在 X、Y 两轴上的距离是否都小于各轴半尺寸之和。飞机的判定高度取素材高度的一半，子弹和道具使用原高度。碰撞测试在固定的游戏坐标系中完成。</p>
+      <figure class="codefigure" id="code-collision" data-source="app/src/main/java/edu/hitsz/aircraftwar/model/FlyingObject.kt" data-start="73" data-end="87"><figcaption class="codecaption"><strong>矩形碰撞与飞机高度修正</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/model/FlyingObject.kt" title="app/src/main/java/edu/hitsz/aircraftwar/model/FlyingObject.kt">FlyingObject.kt</a><span class="range">第 73–87 行</span></span></figcaption><pre tabindex="0" aria-label="矩形碰撞与飞机高度修正"><code><span class="ln" aria-hidden="true">73</span><span class="source-code"><span class="token-key">fun</span> crash(other: AbstractFlyingObject, sizeProvider: (SpriteType) -&gt; SpriteSize): Boolean {</span>
+<span class="ln" aria-hidden="true">74</span><span class="source-code">    <span class="token-key">val</span> factor = <span class="token-key">if</span> (this is AbstractAircraft) <span class="token-num">2f</span> <span class="token-key">else</span> <span class="token-num">1f</span></span>
+<span class="ln" aria-hidden="true">75</span><span class="source-code">    <span class="token-key">val</span> fFactor = <span class="token-key">if</span> (other is AbstractAircraft) <span class="token-num">2f</span> <span class="token-key">else</span> <span class="token-num">1f</span></span>
+<span class="ln" aria-hidden="true">76</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">77</span><span class="source-code">    <span class="token-key">val</span> mySize = sizeProvider(this.spriteType)</span>
+<span class="ln" aria-hidden="true">78</span><span class="source-code">    <span class="token-key">val</span> otherSize = sizeProvider(other.spriteType)</span>
+<span class="ln" aria-hidden="true">79</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">80</span><span class="source-code">    <span class="token-key">val</span> x = other.locationX</span>
+<span class="ln" aria-hidden="true">81</span><span class="source-code">    <span class="token-key">val</span> y = other.locationY</span>
+<span class="ln" aria-hidden="true">82</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">83</span><span class="source-code">    <span class="token-key">return</span> x + (otherSize.width + mySize.width) / <span class="token-num">2f</span> &gt; locationX &amp;&amp;</span>
+<span class="ln" aria-hidden="true">84</span><span class="source-code">        x - (otherSize.width + mySize.width) / <span class="token-num">2f</span> &lt; locationX &amp;&amp;</span>
+<span class="ln" aria-hidden="true">85</span><span class="source-code">        y + (otherSize.height / fFactor + mySize.height / factor) / <span class="token-num">2f</span> &gt; locationY &amp;&amp;</span>
+<span class="ln" aria-hidden="true">86</span><span class="source-code">        y - (otherSize.height / fFactor + mySize.height / factor) / <span class="token-num">2f</span> &lt; locationY</span>
+<span class="ln" aria-hidden="true">87</span><span class="source-code">}</span></code></pre></figure>
+      <ol class="steps">
+        <li>敌弹命中英雄机，英雄机减去该子弹的伤害，子弹失效，同时发出命中音效和被击特效。</li>
+        <li>己方子弹击中第一个有效敌机后消失。敌机生命归零时记录击毁特效、按敌机类型处理补给掉落并计分。普通与精英类敌机击毁加 10，首领击毁加 50，并生成三个补给。</li>
+        <li>机身相撞单独判定，触发玩家阵亡；补给重叠则调用 <code>beUsed()</code>，最后由 <code>postProcessAction()</code> 汇总移除失效对象。</li>
+      </ol>
+      <p>恢复道具回复 200 生命并受本局生命上限约束。两类火力道具把 <code>shootStrategy</code> 切到扇形或环形，计满 250 步回到单发。炸弹和冻结道具通过 <code>PropObserver</code> 通知 <code>GameContextActions</code>，引擎集中处理多架敌机、敌弹和分数。首领免疫炸弹，精英 Plus 受 20 点伤害，其余适用敌机被击毁，已有敌弹被清除。</p>
+      <div class="note">
+        <p class="eyeline">冻结子弹如何恢复</p>
+        <p>拾取后为在场敌弹设置 <code>5 × 25 = 125</code> 步。模型保留原速度向量，冻结期间的移动倍率为 0；精英 Plus 的倍率为 0.5。计时减到 0 后倍率回到 1，子弹按原方向继续移动并在出界时清理。画面的冰蓝色来自快照的 <code>isFrozen</code> 标志。</p>
+      </div>
+
+      <h3>2.5 把画面与手势统一到同一坐标</h3>
+      <p>桌面版 <code>MouseAdapter</code> 直接读取鼠标事件在面板中的绝对位置。手机版 <code>detectDragGestures</code> 接收屏幕像素位移，按 X、Y 各自的比例逆向换算到 <code>512 × 768</code> 逻辑平面，再用 <code>moveHeroBy()</code> 加到当前战机位置。<code>coerceIn()</code> 把英雄机中心限制在距离边缘至少 24 个逻辑单位的位置。</p>
+      <figure class="diagram">
+        <ol class="flow">
+          <li><strong>触摸设备</strong>屏幕像素位移 <code>Δx, Δy</code></li>
+          <li><strong>GameScreen</strong>按画布宽高做逆向缩放</li>
+          <li><strong>引擎</strong>用逻辑坐标移动、碰撞、更新分数</li>
+          <li><strong>Canvas / HUD</strong>用快照按正向比例绘图</li>
+        </ol>
+        <figcaption>输入与绘图互为逆变换。规则更新始终在同一逻辑坐标系中运行。</figcaption>
+      </figure>
+      <figure class="codefigure" id="code-drag" data-source="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt" data-start="192" data-end="202"><figcaption class="codecaption"><strong>手势与画布的比例换算</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt" title="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt">GameScreen.kt</a><span class="range">第 192–202 行</span></span></figcaption><pre tabindex="0" aria-label="手势与画布的比例换算"><code><span class="ln" aria-hidden="true">192</span><span class="source-code">        .pointerInput(engine) {</span>
+<span class="ln" aria-hidden="true">193</span><span class="source-code">            detectDragGestures { change, dragAmount -&gt;</span>
+<span class="ln" aria-hidden="true">194</span><span class="source-code">                change.consume()</span>
+<span class="ln" aria-hidden="true">195</span><span class="source-code">                <span class="token-key">val</span> scaleX = GameConstants.WORLD_WIDTH / size.width.toFloat()</span>
+<span class="ln" aria-hidden="true">196</span><span class="source-code">                <span class="token-key">val</span> scaleY = GameConstants.WORLD_HEIGHT / size.height.toFloat()</span>
+<span class="ln" aria-hidden="true">197</span><span class="source-code">                engine.moveHeroBy(dragAmount.x * scaleX, dragAmount.y * scaleY)</span>
+<span class="ln" aria-hidden="true">198</span><span class="source-code">            }</span>
+<span class="ln" aria-hidden="true">199</span><span class="source-code">        }</span>
+<span class="ln" aria-hidden="true">200</span><span class="source-code">) {</span>
+<span class="ln" aria-hidden="true">201</span><span class="source-code">    <span class="token-key">val</span> scaleX = size.width / GameConstants.WORLD_WIDTH</span>
+<span class="ln" aria-hidden="true">202</span><span class="source-code">    <span class="token-key">val</span> scaleY = size.height / GameConstants.WORLD_HEIGHT</span></code></pre></figure>
+      <p>例如画布是 1080 × 2160 像素，正向比例是 <code>1080 / 512</code> 与 <code>2160 / 768</code>。手指拖动 108 × 216 像素，对应逻辑移动 51.2 × 76.8。渲染时把逻辑中心乘回比例，再减去缩放后精灵的半宽、半高，得到调用 <code>drawImage</code> 的左上坐标。X 与 Y 独立缩放，场景随竖屏比例铺满。</p>
+      <p>原版 <code>ImageManager</code> 用 <code>ImageIO</code> 从 <code>src/images</code> 读取位图。Android 把资源放入 <code>res/drawable</code>，<code>SpriteAssetCache</code> 用 <code>BitmapFactory.decodeResource()</code> 解码，设置 <code>inScaled = false</code> 保留原始尺寸，缓存 <code>ImageBitmap</code> 与逻辑宽高。对局连续绘制两块相同背景，以纵向偏移取模实现滚动。之后按敌弹、己方子弹、敌机、道具、英雄机、特效的顺序叠加，并由 Compose HUD 另行绘制分数和生命。</p>
+      <details>
+        <summary>追踪一次击落事件</summary>
+        <p><code>shootAction()</code> 把策略返回的子弹放入列表。后续逻辑步中 <code>forward()</code> 改变弹的坐标，<code>crashCheckAction()</code> 命中后扣血，敌机因生命为 0 被标为失效。引擎加分并记录位置和年龄为 0 的 <code>RenderCombatEffect</code>。UI 下一次读取快照看到更新后的分数和爆炸，特效在到期后从快照移除。</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="lab3" aria-labelledby="lab3-title">
+      <header class="chapter-header">
+        <p class="lab-label">LAB 3</p>
+        <h2 id="lab3-title">界面导航、状态与音效</h2>
+        <p class="lead">把难度选择、战斗和结算串成一次完整操作，再用音频事件处理背景乐、命中声与页面生命周期。</p>
+      </header>
+
+      <h3>3.1 单 Activity 如何切换页面</h3>
+      <p>Java 版由不同 <code>JFrame</code> 承担启动、游戏和排行榜。Android 在 <code>MainActivity</code> 中将当前页面表示为 <code>AppScreen</code>，通过 <code>when (val screen = currentScreen)</code> 组合对应界面。单人模式和后来接入的联机界面采用同一个规则。点击按钮时，子界面把事件交给回调，Activity 将 <code>currentScreen</code> 改为新页面。<code>Game</code>、<code>Rank</code> 和 <code>CloudRank</code> 可携带难度、筛选值或待上传成绩。</p>
+      <figure class="codefigure" id="code-app-screen" data-source="app/src/main/java/edu/hitsz/aircraftwar/MainActivity.kt" data-start="34" data-end="42"><figcaption class="codecaption"><strong>页面状态及其参数</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/MainActivity.kt" title="app/src/main/java/edu/hitsz/aircraftwar/MainActivity.kt">MainActivity.kt</a><span class="range">第 34–42 行</span></span></figcaption><pre tabindex="0" aria-label="页面状态及其参数"><code><span class="ln" aria-hidden="true">34</span><span class="source-code"><span class="token-key">private</span> sealed <span class="token-key">interface</span> AppScreen {</span>
+<span class="ln" aria-hidden="true">35</span><span class="source-code">    data <span class="token-key">object</span> Home : AppScreen</span>
+<span class="ln" aria-hidden="true">36</span><span class="source-code">    data <span class="token-key">object</span> CustomSetup : AppScreen</span>
+<span class="ln" aria-hidden="true">37</span><span class="source-code">    data <span class="token-key">class</span> Game(<span class="token-key">val</span> difficulty: Int, <span class="token-key">val</span> customConfig: CustomGameConfig? = <span class="token-key">null</span>) : AppScreen</span>
+<span class="ln" aria-hidden="true">38</span><span class="source-code">    data <span class="token-key">class</span> Rank(<span class="token-key">val</span> difficultyFilter: Int? = <span class="token-key">null</span>) : AppScreen</span>
+<span class="ln" aria-hidden="true">39</span><span class="source-code">    data <span class="token-key">object</span> OnlineLobby : AppScreen</span>
+<span class="ln" aria-hidden="true">40</span><span class="source-code">    data <span class="token-key">object</span> Battle : AppScreen</span>
+<span class="ln" aria-hidden="true">41</span><span class="source-code">    data <span class="token-key">class</span> CloudRank(<span class="token-key">val</span> submission: CloudSubmission? = <span class="token-key">null</span>) : AppScreen</span>
+<span class="ln" aria-hidden="true">42</span><span class="source-code">}</span></code></pre></figure>
+      <div class="table-wrap" tabindex="0" aria-label="导航状态与页面传参">
+        <table>
+          <thead><tr><th scope="col">用户动作</th><th scope="col">导航或状态变化</th><th scope="col">接收方</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">输入姓名、选择难度</th><td><code>HomeScreen</code> 调用 <code>onPlayerNameChange</code> 或 <code>onSelectDifficulty</code>。</td><td><code>MainActivity</code> 更新当前玩家与预设，首页随之重组。</td></tr>
+            <tr><th scope="row">开始游戏</th><td><code>currentScreen = AppScreen.Game(selectedDifficulty)</code>。</td><td><code>GameScreen</code> 根据难度建立资源缓存与引擎。</td></tr>
+            <tr><th scope="row">暂停与继续</th><td><code>setManualPause()</code> 同步页面的暂停标志、引擎与背景音乐。</td><td>暂停面板覆盖彩色场景，恢复后继续该局。</td></tr>
+            <tr><th scope="row">再玩一次</th><td>结算页修改 <code>gameSessionKey</code>。</td><td><code>remember</code> 的键变化，创建新引擎，新局沿用本页收到的配置。</td></tr>
+            <tr><th scope="row">保存并查看排行</th><td>界面把昵称、分数、难度交给 Activity，保存后切到 <code>AppScreen.Rank</code>。</td><td><code>RankScreen</code> 按该局的类别显示成绩，存储过程见 <a href="#lab4">Lab 4</a>。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>AircraftWarTheme</code> 集中指定黑白色阶、圆角和字体。<code>HomeScreen</code> 的关卡预览通过 <code>sceneBackground(level)</code> 与游戏共享地图映射，难度改变时用 <code>Crossfade</code> 切图。战斗画面由 Canvas 输出彩色素材，<code>GameHud</code> 以透明布局放置分数、生命和音频 / 暂停操作。普通对局右上显示难度，联网时该位置显示对手分数。</p>
+
+      <h3>3.2 背景乐与短音效分工</h3>
+      <p>Java 原版的 <code>musicPlayerThread</code> 从 <code>AudioInputStream</code> 读 WAV，再利用 <code>SourceDataLine</code> 播放。Android 将声音放到 <code>res/raw</code>，按长度与播放方式拆给两个管理器。</p>
+      <div class="cols">
+        <div class="panel">
+          <h4>MediaPlayer 播放背景乐</h4>
+          <p><code>MusicPlayerManager</code> 按需创建普通和首领两个播放器，设置循环和当前的 <code>BgmMode</code>。播放首领音乐之前暂停普通音乐；回到普通音乐时将首领曲目暂停并回到起点。暂停后可按当前模式继续。</p>
+        </div>
+        <div class="panel">
+          <h4>SoundPool 播放事件音效</h4>
+          <p><code>SoundPoolManager</code> 预载命中、爆炸、补给与结束四段素材，最多允许六个流。引擎发出命中或拾取事件时直接请求播放已加载的短声音，可同时听到多种反馈。</p>
+        </div>
+      </div>
+      <p>引擎只调用 <code>AudioEventListener</code>，由 <code>GameAudioCoordinator</code> 实现接口并分发给两类播放器。引擎的 <code>musicPlay()</code> 用「是否存在存活首领」与当前模式标志判断切换时机。首页和对局控制的是同一个音频开关，协调器同步更改背景乐与短音效是否启用。</p>
+      <figure class="codefigure" id="code-audio" data-source="app/src/main/java/edu/hitsz/aircraftwar/audio/AudioManagers.kt" data-start="158" data-end="177"><figcaption class="codecaption"><strong>音频事件分发</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/audio/AudioManagers.kt" title="app/src/main/java/edu/hitsz/aircraftwar/audio/AudioManagers.kt">AudioManagers.kt</a><span class="range">第 158–177 行</span></span></figcaption><pre tabindex="0" aria-label="音频事件分发"><code><span class="ln" aria-hidden="true">158</span><span class="source-code"><span class="token-key">class</span> GameAudioCoordinator(</span>
+<span class="ln" aria-hidden="true">159</span><span class="source-code">    <span class="token-key">private</span> <span class="token-key">val</span> musicManager: MusicPlayerManager,</span>
+<span class="ln" aria-hidden="true">160</span><span class="source-code">    <span class="token-key">private</span> <span class="token-key">val</span> soundPoolManager: SoundPoolManager</span>
+<span class="ln" aria-hidden="true">161</span><span class="source-code">) : AudioEventListener {</span>
+<span class="ln" aria-hidden="true">162</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">163</span><span class="source-code">    <span class="token-key">fun</span> setAudioEnabled(enabled: Boolean) {</span>
+<span class="ln" aria-hidden="true">164</span><span class="source-code">        musicManager.setEnabled(enabled)</span>
+<span class="ln" aria-hidden="true">165</span><span class="source-code">        soundPoolManager.isEnabled = enabled</span>
+<span class="ln" aria-hidden="true">166</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">167</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">168</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> onStartMainBgm() = musicManager.playMainBgm()</span>
+<span class="ln" aria-hidden="true">169</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> onStartBossBgm() = musicManager.playBossBgm()</span>
+<span class="ln" aria-hidden="true">170</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> onBulletHit() = soundPoolManager.playBulletHit()</span>
+<span class="ln" aria-hidden="true">171</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> onBombExplosion() = soundPoolManager.playBombExplosion()</span>
+<span class="ln" aria-hidden="true">172</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> onGetSupply() = soundPoolManager.playGetSupply()</span>
+<span class="ln" aria-hidden="true">173</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> onGameOver() {</span>
+<span class="ln" aria-hidden="true">174</span><span class="source-code">        musicManager.stopAll()</span>
+<span class="ln" aria-hidden="true">175</span><span class="source-code">        soundPoolManager.playGameOver()</span>
+<span class="ln" aria-hidden="true">176</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">177</span><span class="source-code">}</span></code></pre></figure>
+      <figure class="diagram">
+        <ol class="flow">
+          <li><strong>规则事件</strong>首领出现、命中、补给、结算</li>
+          <li><strong>接口</strong><code>AudioEventListener</code></li>
+          <li><strong>事件分发</strong><code>GameAudioCoordinator</code></li>
+          <li><strong>Android 播放</strong><code>MediaPlayer</code> 或 <code>SoundPool</code></li>
+        </ol>
+        <figcaption>可以给引擎传入其他接口实现，以观察事件而独立测试游戏规则。</figcaption>
+      </figure>
+
+      <h3>3.3 生命周期为什么要管暂停</h3>
+      <p>切到其他 App 时，Activity 可能先进入 <code>ON_PAUSE</code>，游戏页的 Compose 结构仍可存在。<code>GameScreen</code> 用 <code>DisposableEffect</code> 注册生命周期观察者。进入后台时暂停规则与 BGM，返回后只在本局进行中且未手动暂停时恢复，手动暂停由玩家决定继续。离开对局页时注销观察者、结束背景乐并将进度归零，销毁 Activity 时释放音频实例和数据库资源。</p>
+      <figure class="codefigure" id="code-lifecycle" data-source="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt" data-start="157" data-end="178"><figcaption class="codecaption"><strong>随 Activity 生命周期暂停、恢复与注销</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt" title="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt">GameScreen.kt</a><span class="range">第 157–178 行</span></span></figcaption><pre tabindex="0" aria-label="随 Activity 生命周期暂停、恢复与注销"><code><span class="ln" aria-hidden="true">157</span><span class="source-code">DisposableEffect(lifecycleOwner, engine) {</span>
+<span class="ln" aria-hidden="true">158</span><span class="source-code">    <span class="token-key">val</span> observer = LifecycleEventObserver { _, event -&gt;</span>
+<span class="ln" aria-hidden="true">159</span><span class="source-code">        <span class="token-key">when</span> (event) {</span>
+<span class="ln" aria-hidden="true">160</span><span class="source-code">            Lifecycle.Event.ON_PAUSE -&gt; {</span>
+<span class="ln" aria-hidden="true">161</span><span class="source-code">                engine.setPaused(<span class="token-key">true</span>)</span>
+<span class="ln" aria-hidden="true">162</span><span class="source-code">                musicManager.pauseAll()</span>
+<span class="ln" aria-hidden="true">163</span><span class="source-code">            }</span>
+<span class="ln" aria-hidden="true">164</span><span class="source-code">            Lifecycle.Event.ON_RESUME -&gt; {</span>
+<span class="ln" aria-hidden="true">165</span><span class="source-code">                <span class="token-key">if</span> (!manualPaused &amp;&amp; !uiState.isGameOver) {</span>
+<span class="ln" aria-hidden="true">166</span><span class="source-code">                    engine.setPaused(<span class="token-key">false</span>)</span>
+<span class="ln" aria-hidden="true">167</span><span class="source-code">                    musicManager.resumeCurrent()</span>
+<span class="ln" aria-hidden="true">168</span><span class="source-code">                }</span>
+<span class="ln" aria-hidden="true">169</span><span class="source-code">            }</span>
+<span class="ln" aria-hidden="true">170</span><span class="source-code">            <span class="token-key">else</span> -&gt; Unit</span>
+<span class="ln" aria-hidden="true">171</span><span class="source-code">        }</span>
+<span class="ln" aria-hidden="true">172</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">173</span><span class="source-code">    lifecycleOwner.lifecycle.addObserver(observer)</span>
+<span class="ln" aria-hidden="true">174</span><span class="source-code">    onDispose {</span>
+<span class="ln" aria-hidden="true">175</span><span class="source-code">        lifecycleOwner.lifecycle.removeObserver(observer)</span>
+<span class="ln" aria-hidden="true">176</span><span class="source-code">        musicManager.stopAll()</span>
+<span class="ln" aria-hidden="true">177</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">178</span><span class="source-code">}</span></code></pre></figure>
+
+      <h3>3.4 自定义对局如何复用引擎</h3>
+      <p><code>CustomGameScreen</code> 先选预设，再编辑生命、敌机上限、刷新间隔与首领触发条件。<code>CustomGameConfig.toDifficultyConfig()</code> 用 <code>copy()</code> 从预设得到本局参数，保留敌机概率和基本射击规则，覆盖指定字段。刷新间隔输入用秒展示，实际保存为 6–40 个逻辑步，换算成 0.24–1.60 秒。玩家生命由引擎开局时传给 <code>hero.reset()</code>。</p>
+      <p>配置确认或返回首页时，<code>CustomGameConfigStore</code> 将字段写入 <code>SharedPreferences</code>。重新启动时 Activity 可读回这份设置。编辑页和对局页使用同一份配置对象，自定义成绩用难度编号 <code>6</code> 参与筛选。首领的存在和生成门槛照常由引擎判定。</p>
+      <figure class="codefigure" id="code-custom-config" data-source="app/src/main/java/edu/hitsz/aircraftwar/model/CustomGameConfig.kt" data-start="11" data-end="17"><figcaption class="codecaption"><strong>复制预设并覆盖本局参数</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/model/CustomGameConfig.kt" title="app/src/main/java/edu/hitsz/aircraftwar/model/CustomGameConfig.kt">CustomGameConfig.kt</a><span class="range">第 11–17 行</span></span></figcaption><pre tabindex="0" aria-label="复制预设并覆盖本局参数"><code><span class="ln" aria-hidden="true">11</span><span class="source-code"><span class="token-key">fun</span> toDifficultyConfig(): DifficultyConfig =</span>
+<span class="ln" aria-hidden="true">12</span><span class="source-code">    DifficultyRepository.getByLevel(presetLevel).copy(</span>
+<span class="ln" aria-hidden="true">13</span><span class="source-code">        enemyMaxNumber = enemyLimit,</span>
+<span class="ln" aria-hidden="true">14</span><span class="source-code">        enemySpawnCycle = spawnIntervalTicks.toDouble(),</span>
+<span class="ln" aria-hidden="true">15</span><span class="source-code">        allowBoss = bossEnabled,</span>
+<span class="ln" aria-hidden="true">16</span><span class="source-code">        bossPoint = bossScore</span>
+<span class="ln" aria-hidden="true">17</span><span class="source-code">    )</span></code></pre></figure>
+    </section>
+
+    <section class="chapter" id="lab4" aria-labelledby="lab4-title">
+      <header class="chapter-header">
+        <p class="lab-label">LAB 4</p>
+        <h2 id="lab4-title">本地排行榜与 SQLite</h2>
+        <p class="lead">把一局游戏的分数变成可长期保存、可按难度筛选、可逐条删除的记录，并通过讲义要求的 ListView 与 BaseAdapter 展示。</p>
+      </header>
+
+      <h3>4.1 从桌面的成绩文件迁到 Android DAO</h3>
+      <p>Java 版 <code>GradeDaoImpl</code> 按难度读取 <code>grade_1</code> 等文本文件，解析 <code>ID</code>、<code>Grade</code>、<code>Time</code> 到 <code>Map</code>，按分数排序后重写文件。Android 继续通过 <code>GradeDao</code> 隔离访问方式，用 <code>GradeRecord</code> 表示一条记录，让 <code>GradeDaoSqliteImpl</code> 执行 SQLite 读写。</p>
+      <ol class="steps">
+        <li><code>RankDbHelper</code> 继承 <code>SQLiteOpenHelper</code>，首次使用时通过建表 SQL 创建 <code>rank</code> 表，数据库位于应用私有目录的 <code>databases/rank.db</code>。</li>
+        <li>结算页将成绩提交给 <code>MainActivity</code>。Activity 调用 <code>GradeDao.addGrade()</code>，DAO 用 <code>ContentValues</code> 写入昵称、分数、难度和时间，然后页面进入对应难度筛选。</li>
+        <li>显示时调用 <code>getAllGrades(filter)</code>。有筛选值时使用 <code>difficulty = ?</code> 和参数绑定。SQLite 用 <code>score DESC</code> 排序，遍历 <code>Cursor</code> 生成记录，<code>use</code> 在读取结束后关闭游标。</li>
+        <li>删除时使用 <code>_id = ?</code> 定位单条记录。<code>_id</code> 是自增主键，昵称是可重复的内容字段。同一玩家多局可独立保存、独立删除。</li>
+      </ol>
+      <figure class="codefigure" id="code-local-schema" data-source="app/src/main/java/edu/hitsz/aircraftwar/data/db/RankDbHelper.kt" data-start="17" data-end="28"><figcaption class="codecaption"><strong>本地 SQLite 成绩表</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/data/db/RankDbHelper.kt" title="app/src/main/java/edu/hitsz/aircraftwar/data/db/RankDbHelper.kt">RankDbHelper.kt</a><span class="range">第 17–28 行</span></span></figcaption><pre tabindex="0" aria-label="本地 SQLite 成绩表"><code><span class="ln" aria-hidden="true">17</span><span class="source-code"><span class="token-key">override</span> <span class="token-key">fun</span> onCreate(db: SQLiteDatabase) {</span>
+<span class="ln" aria-hidden="true">18</span><span class="source-code">    <span class="token-key">val</span> sql = <span class="token-str">&quot;&quot;</span>&quot;</span>
+<span class="ln" aria-hidden="true">19</span><span class="source-code">        CREATE TABLE $TABLE_RANK (</span>
+<span class="ln" aria-hidden="true">20</span><span class="source-code">            $COL_ID INTEGER PRIMARY KEY AUTOINCREMENT,</span>
+<span class="ln" aria-hidden="true">21</span><span class="source-code">            $COL_NAME TEXT NOT NULL,</span>
+<span class="ln" aria-hidden="true">22</span><span class="source-code">            $COL_SCORE INTEGER NOT NULL,</span>
+<span class="ln" aria-hidden="true">23</span><span class="source-code">            $COL_DIFFICULTY INTEGER NOT NULL,</span>
+<span class="ln" aria-hidden="true">24</span><span class="source-code">            $COL_TIME TEXT NOT NULL</span>
+<span class="ln" aria-hidden="true">25</span><span class="source-code">        )</span>
+<span class="ln" aria-hidden="true">26</span><span class="source-code">    <span class="token-str">&quot;&quot;</span>&quot;.trimIndent()</span>
+<span class="ln" aria-hidden="true">27</span><span class="source-code">    db.execSQL(sql)</span>
+<span class="ln" aria-hidden="true">28</span><span class="source-code">}</span></code></pre></figure>
+      <div class="table-wrap" tabindex="0" aria-label="本地成绩字段">
+        <table>
+          <thead><tr><th scope="col">记录字段</th><th scope="col">SQLite 列</th><th scope="col">作用</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>id</code></th><td><code>_id INTEGER PRIMARY KEY AUTOINCREMENT</code></td><td>稳定的行标识，用于删除和列表适配。</td></tr>
+            <tr><th scope="row"><code>name</code></th><td><code>name TEXT</code></td><td>玩家显示名。结算时空白昵称使用 <code>Player</code>。</td></tr>
+            <tr><th scope="row"><code>score</code></th><td><code>score INTEGER</code></td><td>当局分数，SQL 负责降序返回。</td></tr>
+            <tr><th scope="row"><code>difficulty</code></th><td><code>difficulty INTEGER</code></td><td>常规预设 1–5，自定义 6。「全部」传入空筛选。</td></tr>
+            <tr><th scope="row"><code>time</code></th><td><code>time TEXT</code></td><td>使用设备时间格式化为 <code>yyyy-MM-dd HH:mm:ss</code> 后写入。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="codefigure" id="code-local-query" data-source="app/src/main/java/edu/hitsz/aircraftwar/data/dao/GradeDaoSqliteImpl.kt" data-start="12" data-end="32"><figcaption class="codecaption"><strong>按筛选参数和分数顺序查询</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/data/dao/GradeDaoSqliteImpl.kt" title="app/src/main/java/edu/hitsz/aircraftwar/data/dao/GradeDaoSqliteImpl.kt">GradeDaoSqliteImpl.kt</a><span class="range">第 12–32 行</span></span></figcaption><pre tabindex="0" aria-label="按筛选参数和分数顺序查询"><code><span class="ln" aria-hidden="true">12</span><span class="source-code"><span class="token-key">override</span> <span class="token-key">fun</span> getAllGrades(difficultyFilter: Int?): List&lt;GradeRecord&gt; {</span>
+<span class="ln" aria-hidden="true">13</span><span class="source-code">    <span class="token-key">val</span> db = dbHelper.readableDatabase</span>
+<span class="ln" aria-hidden="true">14</span><span class="source-code">    <span class="token-key">val</span> selection = <span class="token-key">if</span> (difficultyFilter != <span class="token-key">null</span>) <span class="token-str">&quot;${RankDbHelper.COL_DIFFICULTY} = ?&quot;</span> <span class="token-key">else</span> <span class="token-key">null</span></span>
+<span class="ln" aria-hidden="true">15</span><span class="source-code">    <span class="token-key">val</span> selectionArgs = <span class="token-key">if</span> (difficultyFilter != <span class="token-key">null</span>) arrayOf(difficultyFilter.toString()) <span class="token-key">else</span> <span class="token-key">null</span></span>
+<span class="ln" aria-hidden="true">16</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">17</span><span class="source-code">    <span class="token-key">val</span> result = mutableListOf&lt;GradeRecord&gt;()</span>
+<span class="ln" aria-hidden="true">18</span><span class="source-code">    db.query(</span>
+<span class="ln" aria-hidden="true">19</span><span class="source-code">        RankDbHelper.TABLE_RANK,</span>
+<span class="ln" aria-hidden="true">20</span><span class="source-code">        arrayOf(</span>
+<span class="ln" aria-hidden="true">21</span><span class="source-code">            RankDbHelper.COL_ID,</span>
+<span class="ln" aria-hidden="true">22</span><span class="source-code">            RankDbHelper.COL_NAME,</span>
+<span class="ln" aria-hidden="true">23</span><span class="source-code">            RankDbHelper.COL_SCORE,</span>
+<span class="ln" aria-hidden="true">24</span><span class="source-code">            RankDbHelper.COL_DIFFICULTY,</span>
+<span class="ln" aria-hidden="true">25</span><span class="source-code">            RankDbHelper.COL_TIME</span>
+<span class="ln" aria-hidden="true">26</span><span class="source-code">        ),</span>
+<span class="ln" aria-hidden="true">27</span><span class="source-code">        selection,</span>
+<span class="ln" aria-hidden="true">28</span><span class="source-code">        selectionArgs,</span>
+<span class="ln" aria-hidden="true">29</span><span class="source-code">        <span class="token-key">null</span>,</span>
+<span class="ln" aria-hidden="true">30</span><span class="source-code">        <span class="token-key">null</span>,</span>
+<span class="ln" aria-hidden="true">31</span><span class="source-code">        <span class="token-str">&quot;${RankDbHelper.COL_SCORE} DESC&quot;</span></span>
+<span class="ln" aria-hidden="true">32</span><span class="source-code">    ).use { cursor -&gt;</span></code></pre></figure>
+      <p class="meta">桌面归档的成绩文本与手机数据库分别保存。当前 Android 流程用 SQLite 记录 Android 上产生或手动录入的成绩。</p>
+
+      <h3>4.2 Compose 页面怎样使用 ListView 和自定义适配器</h3>
+      <p><code>RankScreen</code> 负责难度筛选、添加弹窗、清空确认和数据刷新。列表区域由 <code>AndroidView</code> 创建原生 <code>ListView</code>，在其中挂载继承 <code>BaseAdapter</code> 的 <code>RankAdapter</code>。适配器持有已经查好的 <code>List&lt;GradeRecord&gt;</code>。行内仍用 Compose 的 <code>RankRowCard</code>，由 <code>RankListItem</code> 绑定记录与删除回调。</p>
+      <figure class="codefigure" id="code-adapter" data-source="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/RankScreen.kt" data-start="217" data-end="237"><figcaption class="codecaption"><strong>列表刷新、稳定 ID 与行复用</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/RankScreen.kt" title="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/RankScreen.kt">RankScreen.kt</a><span class="range">第 217–237 行</span></span></figcaption><pre tabindex="0" aria-label="列表刷新、稳定 ID 与行复用"><code><span class="ln" aria-hidden="true">217</span><span class="source-code"><span class="token-key">private</span> <span class="token-key">class</span> RankAdapter(<span class="token-key">private</span> <span class="token-key">val</span> onDelete: (Long) -&gt; Unit) : BaseAdapter() {</span>
+<span class="ln" aria-hidden="true">218</span><span class="source-code">    <span class="token-key">private</span> <span class="token-key">var</span> records: List&lt;GradeRecord&gt; = emptyList()</span>
+<span class="ln" aria-hidden="true">219</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">220</span><span class="source-code">    <span class="token-key">fun</span> submit(updated: List&lt;GradeRecord&gt;) {</span>
+<span class="ln" aria-hidden="true">221</span><span class="source-code">        <span class="token-key">if</span> (records == updated) <span class="token-key">return</span></span>
+<span class="ln" aria-hidden="true">222</span><span class="source-code">        records = updated</span>
+<span class="ln" aria-hidden="true">223</span><span class="source-code">        notifyDataSetChanged()</span>
+<span class="ln" aria-hidden="true">224</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">225</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">226</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> getCount(): Int = records.size</span>
+<span class="ln" aria-hidden="true">227</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> getItem(position: Int): GradeRecord = records[position]</span>
+<span class="ln" aria-hidden="true">228</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> getItemId(position: Int): Long = getItem(position).id</span>
+<span class="ln" aria-hidden="true">229</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> hasStableIds(): Boolean = <span class="token-key">true</span></span>
+<span class="ln" aria-hidden="true">230</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> isEnabled(position: Int): Boolean = <span class="token-key">false</span></span>
+<span class="ln" aria-hidden="true">231</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">232</span><span class="source-code">    <span class="token-key">override</span> <span class="token-key">fun</span> getView(position: Int, convertView: View?, parent: ViewGroup): View {</span>
+<span class="ln" aria-hidden="true">233</span><span class="source-code">        <span class="token-key">val</span> row = convertView as? RankListItem ?: RankListItem(parent.context, onDelete)</span>
+<span class="ln" aria-hidden="true">234</span><span class="source-code">        row.bind(position + <span class="token-num">1</span>, getItem(position))</span>
+<span class="ln" aria-hidden="true">235</span><span class="source-code">        <span class="token-key">return</span> row</span>
+<span class="ln" aria-hidden="true">236</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">237</span><span class="source-code">}</span></code></pre></figure>
+      <p><code>getCount()</code> 表示行数，<code>getItem()</code> 给出该位置的记录，<code>getItemId()</code> 返回数据库主键。滚动时，<code>getView(..., convertView, ...)</code> 优先接收旧行视图，绑定新记录与 <code>position + 1</code> 名次。第一名卡片按当前筛选后的排名高亮。数据变化时，<code>submit()</code> 更新快照并调用 <code>notifyDataSetChanged()</code>，列表随后重新绑定需要显示的行。</p>
+
+      <h3>4.3 删除按钮经过哪些层</h3>
+      <figure class="diagram">
+        <ol class="flow">
+          <li><strong>RankRowCard</strong>行尾按钮携带该行 <code>id</code></li>
+          <li><strong>RankScreen</strong>回调调用 <code>GradeDao.deleteGrade(id)</code></li>
+          <li><strong>SQLite</strong>按主键删除，再按当前筛选查询</li>
+          <li><strong>RankAdapter</strong>提交新结果、通知列表刷新</li>
+        </ol>
+        <figcaption>删除作用于数据库。列表重新读取后，后续行的名次随排序自动前移。</figcaption>
+      </figure>
+      <p>可用同名两局演示这条链。录入「飞行员 A」的 130 分和 80 分，确认 130 在前；删除 130 分那行，80 分应保留并成为第一条。重启后用同一筛选查看，确认读回的列表与删除后的结果一致。</p>
+    </section>
+
+    <section class="chapter" id="lab5" aria-labelledby="lab5-title">
+      <header class="chapter-header">
+        <p class="lab-label">LAB 5</p>
+        <h2 id="lab5-title">双人联机与云排行榜</h2>
+        <p class="lead">完成讲义要求的两项联网能力。对战的长连接负责匹配、实时比分和双方结算，云榜的 HTTP 接口负责提交、查询与持久化。</p>
+      </header>
+
+      <h3>5.1 客户端与服务端各管什么</h3>
+      <p>Android 的单人规则引擎可以直接用于联机。匹配成功后，两部设备各自运行一份 <code>AircraftWarEngine</code>，本地决定自己的移动、敌机、碰撞与得分。Java 服务端统一下发普通难度 <code>2</code>，维护双方上报的分数和是否阵亡，裁决最终胜负。屏幕上显示的对手数据来自服务端消息。</p>
+      <figure class="diagram">
+        <ol class="flow">
+          <li><strong>Android 玩家 A</strong>本地模拟对局，上报自己的最新分数</li>
+          <li><strong>Java 对战服务器</strong>监听 TCP <code>8888</code>，按房间保存两人的分数与阵亡状态</li>
+          <li><strong>Android 玩家 B</strong>继续本地对局并接收对手分数</li>
+        </ol>
+        <figcaption>对战长连接上的数据双向传递。另一条 HTTP 链路由 <code>8080</code> 提供云榜服务。</figcaption>
+      </figure>
+      <p><code>server</code> 是独立 Java Gradle 工程，主类是 <code>ServerMain</code>。同一进程启动 <code>BattleServer</code> 和 <code>CloudRanks</code>，前者使用 JDK <code>ServerSocket</code>，后者使用 JDK <code>HttpServer</code>。Gson 负责 JSON，SQLite JDBC 驱动负责服务端数据库。<code>-p server</code> 会在服务端工程内执行任务，日常构建与 Android APK 分开。</p>
+      <figure class="codefigure" id="code-server-main" data-source="server/src/main/java/edu/hitsz/aircraftwar/server/ServerMain.java" data-start="10" data-end="17"><figcaption class="codecaption"><strong>同一入口启动两个监听服务</strong><span class="source-line"><a class="source-link" href="server/src/main/java/edu/hitsz/aircraftwar/server/ServerMain.java" title="server/src/main/java/edu/hitsz/aircraftwar/server/ServerMain.java">ServerMain.java</a><span class="range">第 10–17 行</span></span></figcaption><pre tabindex="0" aria-label="同一入口启动两个监听服务"><code><span class="ln" aria-hidden="true">10</span><span class="source-code"><span class="token-key">public</span> <span class="token-key">static</span> <span class="token-key">void</span> main(String[] args) <span class="token-key">throws</span> Exception {</span>
+<span class="ln" aria-hidden="true">11</span><span class="source-code">    <span class="token-key">if</span> (args.length &gt; <span class="token-num">3</span>) throw <span class="token-key">new</span> IllegalArgumentException(<span class="token-str">&quot;Usage: aircraftwar-server [battlePort] [httpPort] [database]&quot;</span>);</span>
+<span class="ln" aria-hidden="true">12</span><span class="source-code">    int battlePort = args.length &gt; <span class="token-num">0</span> ? Integer.parseInt(args[<span class="token-num">0</span>]) : <span class="token-num">8888</span>;</span>
+<span class="ln" aria-hidden="true">13</span><span class="source-code">    int httpPort = args.length &gt; <span class="token-num">1</span> ? Integer.parseInt(args[<span class="token-num">1</span>]) : <span class="token-num">8080</span>;</span>
+<span class="ln" aria-hidden="true">14</span><span class="source-code">    Path database = Path.of(args.length &gt; <span class="token-num">2</span> ? args[<span class="token-num">2</span>] : <span class="token-str">&quot;data/rank.db&quot;</span>);</span>
+<span class="ln" aria-hidden="true">15</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">16</span><span class="source-code">    <span class="token-key">try</span> (<span class="token-key">var</span> battle = <span class="token-key">new</span> BattleServer(battlePort); <span class="token-key">var</span> ranks = <span class="token-key">new</span> CloudRanks(httpPort, database)) {</span>
+<span class="ln" aria-hidden="true">17</span><span class="source-code">        <span class="token-key">var</span> stopping = <span class="token-key">new</span> AtomicBoolean();</span></code></pre></figure>
+
+      <h3>5.2 匹配、实时更新与结算报文</h3>
+      <p>TCP 提供有序字节流。项目约定每条 UTF-8 JSON 末尾写一个换行符，接收方据此恢复消息边界。因此连续发送两条比分时，读取逻辑仍能逐条解析。客户端用 <code>BufferedWriter.newLine()</code> 和 <code>flush()</code> 发出消息，服务端 <code>readFrame()</code> 按换行读一帧，上限为 2048 个字符。</p>
+      <div class="table-wrap" tabindex="0" aria-label="双人对战报文定义">
+        <table class="wide">
+          <thead><tr><th scope="col">方向</th><th scope="col">类型</th><th scope="col">数据与处理</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">客户端 → 服务端</th><td><code>JOIN</code></td><td>携带 <code>name</code>。服务端读取玩家名，匹配队列中已有一人时建房。</td></tr>
+            <tr><th scope="row">服务端 → 客户端</th><td><code>WAIT</code></td><td>第一位加入者进入等待，页面允许取消匹配。</td></tr>
+            <tr><th scope="row">服务端 → 双方</th><td><code>START</code></td><td>携带 <code>difficulty</code> 与从该玩家视角看到的初始比分，双方进入游戏页。</td></tr>
+            <tr><th scope="row">客户端 → 服务端</th><td><code>SCORE</code></td><td>携带当前累计 <code>score</code>，服务端接受有效的增长。</td></tr>
+            <tr><th scope="row">客户端 → 服务端</th><td><code>DEAD</code></td><td>提交自己的最终 <code>score</code> 并标记阵亡，分数随消息一起提交。</td></tr>
+            <tr><th scope="row">服务端 → 双方</th><td><code>UPDATE</code></td><td>包含 <code>yourScore</code>、<code>opponentName</code>、<code>opponentScore</code>、<code>opponentDead</code> 和难度。第一个人阵亡后，双方仍然接收更新。</td></tr>
+            <tr><th scope="row">服务端 → 双方</th><td><code>FINISH</code></td><td>两人均阵亡才发送。在同一组最终分数基础上，各自收到 <code>WIN</code>、<code>LOSE</code> 或 <code>DRAW</code>。</td></tr>
+            <tr><th scope="row">服务端 → 对手</th><td><code>CANCELLED</code></td><td>尚未结束的一方退出或连接关闭，通知剩余一方返回大厅或重新匹配。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>5.3 服务端如何保证双方一致结算</h3>
+      <ol class="steps">
+        <li><code>BattleServer.serve()</code> 持续 <code>accept()</code>。每个连接建成一个 <code>Peer</code>，分别执行读取和写出。待配对玩家由同步的 <code>join()</code> 管理，两人匹配后共享一个 <code>Match</code>。</li>
+        <li>收到比分或阵亡帧时，<code>Match.update()</code> 在房间的同步方法中更新玩家。累积分数取上报和旧分的较大值，已阵亡一方的后续消息被跳过。同步让两个读取线程不会同时改写房间状态并重复结算。</li>
+        <li>房间在同一次更新中判定 <code>first.dead &amp;&amp; second.dead</code>。仍有人存活时广播 <code>UPDATE</code>，接到第二次阵亡时广播 <code>FINISH</code>。<code>sendView()</code> 为两人分别生成视角正确的 <code>yourScore</code> 与 <code>opponentScore</code>。</li>
+        <li>发包先排入该玩家的写出队列，由独立写任务真正写 Socket。这样房间持锁期间只更新数据和排队。连接在清理时退出等待位或当前房间，未结束的对手收到取消消息。</li>
+      </ol>
+      <figure class="codefigure" id="code-match-update" data-source="server/src/main/java/edu/hitsz/aircraftwar/server/BattleServer.java" data-start="175" data-end="192"><figcaption class="codecaption"><strong>每次比分更新与最终裁决</strong><span class="source-line"><a class="source-link" href="server/src/main/java/edu/hitsz/aircraftwar/server/BattleServer.java" title="server/src/main/java/edu/hitsz/aircraftwar/server/BattleServer.java">BattleServer.java</a><span class="range">第 175–192 行</span></span></figcaption><pre tabindex="0" aria-label="每次比分更新与最终裁决"><code><span class="ln" aria-hidden="true">175</span><span class="source-code"><span class="token-key">synchronized</span> <span class="token-key">void</span> start() {</span>
+<span class="ln" aria-hidden="true">176</span><span class="source-code">    started = <span class="token-key">true</span>;</span>
+<span class="ln" aria-hidden="true">177</span><span class="source-code">    broadcast(<span class="token-str">&quot;START&quot;</span>);</span>
+<span class="ln" aria-hidden="true">178</span><span class="source-code">}</span>
+<span class="ln" aria-hidden="true">179</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">180</span><span class="source-code"><span class="token-key">synchronized</span> <span class="token-key">void</span> update(Peer peer, int score, boolean dead) {</span>
+<span class="ln" aria-hidden="true">181</span><span class="source-code">    <span class="token-key">if</span> (!started || finished || peer.dead || (!dead &amp;&amp; score &lt;= peer.score)) <span class="token-key">return</span>;</span>
+<span class="ln" aria-hidden="true">182</span><span class="source-code">    peer.score = Math.max(peer.score, score);</span>
+<span class="ln" aria-hidden="true">183</span><span class="source-code">    peer.dead = dead;</span>
+<span class="ln" aria-hidden="true">184</span><span class="source-code">    finished = first.dead &amp;&amp; second.dead;</span>
+<span class="ln" aria-hidden="true">185</span><span class="source-code">    broadcast(finished ? <span class="token-str">&quot;FINISH&quot;</span> : <span class="token-str">&quot;UPDATE&quot;</span>);</span>
+<span class="ln" aria-hidden="true">186</span><span class="source-code">}</span>
+<span class="ln" aria-hidden="true">187</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">188</span><span class="source-code"><span class="token-key">synchronized</span> <span class="token-key">void</span> disconnect(Peer peer) {</span>
+<span class="ln" aria-hidden="true">189</span><span class="source-code">    <span class="token-key">if</span> (finished) <span class="token-key">return</span>;</span>
+<span class="ln" aria-hidden="true">190</span><span class="source-code">    finished = <span class="token-key">true</span>;</span>
+<span class="ln" aria-hidden="true">191</span><span class="source-code">    (peer == first ? second : first).send(Wire.message(<span class="token-str">&quot;CANCELLED&quot;</span>));</span>
+<span class="ln" aria-hidden="true">192</span><span class="source-code">}</span></code></pre></figure>
+
+      <div class="trace" aria-labelledby="trace-title">
+        <div class="trace-head">
+          <h4 id="trace-title">演示一局完整的比分交换</h4>
+          <span class="trace-count" id="trace-count">第 1 / 6 步</span>
+        </div>
+        <div class="trace-body">
+          <div class="players" aria-label="双方状态">
+            <div class="player"><small>玩家 A</small><strong id="trace-a">0 分</strong><small id="trace-status-a">等待匹配</small></div>
+            <div class="player"><small>玩家 B</small><strong id="trace-b">0 分</strong><small id="trace-status-b">尚未加入</small></div>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <p class="trace-title" id="trace-event">A 加入后等待</p>
+            <code class="trace-message" id="trace-message">A → JOIN ｜ 服务端 → A: WAIT</code>
+            <p id="trace-explanation">服务器保存第一个玩家，等待第二位连接后组局。</p>
+          </div>
+          <div class="trace-controls" id="trace-controls" hidden>
+            <button class="ghost" type="button" id="trace-prev">上一步</button>
+            <button class="filled" type="button" id="trace-next">下一步</button>
+            <button class="ghost" type="button" id="trace-reset">回到开局</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>5.4 Android 上如何把网络事件送到画面</h3>
+      <p><code>OnlineLobbyScreen</code> 接收主机地址、对战端口和云榜端口，<code>NetworkEndpoint.parse()</code> 检查地址及端口范围。打开联机或云榜时将设置保存到 <code>SharedPreferences</code>。<code>BattleSessionScreen</code> 持有 <code>BattleClient</code>，进入组合时开始连接，离开时关闭 Socket 和协程，断线重配会创建新的客户端。</p>
+      <p>发送和接收都在 <code>Dispatchers.IO</code> 中运行。游戏页用分数与结束标志作 <code>LaunchedEffect</code> 的键，有变化就上报给客户端。<code>Channel.CONFLATED</code> 保留尚待发送的最新进度，<code>DEAD</code> 帧本身携带最终累计分，所以高频变化期间仍能传递最终值。接收方把 <code>WAIT</code>、<code>START</code>、<code>UPDATE</code> 和 <code>FINISH</code> 转为 <code>StateFlow&lt;BattleState&gt;</code>，界面通过 <code>collectAsStateWithLifecycle()</code> 读取。</p>
+      <figure class="codefigure" id="code-battle-sender" data-source="app/src/main/java/edu/hitsz/aircraftwar/network/BattleClient.kt" data-start="81" data-end="97"><figcaption class="codecaption"><strong>TCP 建连、握手与发包协程</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/network/BattleClient.kt" title="app/src/main/java/edu/hitsz/aircraftwar/network/BattleClient.kt">BattleClient.kt</a><span class="range">第 81–97 行</span></span></figcaption><pre tabindex="0" aria-label="TCP 建连、握手与发包协程"><code><span class="ln" aria-hidden="true">81</span><span class="source-code"><span class="token-key">private</span> suspend <span class="token-key">fun</span> communicate() = coroutineScope {</span>
+<span class="ln" aria-hidden="true">82</span><span class="source-code">    socket.connect(InetSocketAddress(endpoint.host, endpoint.battlePort), <span class="token-num">5_000</span>)</span>
+<span class="ln" aria-hidden="true">83</span><span class="source-code">    socket.keepAlive = <span class="token-key">true</span></span>
+<span class="ln" aria-hidden="true">84</span><span class="source-code">    socket.tcpNoDelay = <span class="token-key">true</span></span>
+<span class="ln" aria-hidden="true">85</span><span class="source-code">    socket.soTimeout = <span class="token-num">7_000</span></span>
+<span class="ln" aria-hidden="true">86</span><span class="source-code">    <span class="token-key">val</span> writer = socket.getOutputStream().bufferedWriter(Charsets.UTF_8)</span>
+<span class="ln" aria-hidden="true">87</span><span class="source-code">    <span class="token-key">val</span> reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)</span>
+<span class="ln" aria-hidden="true">88</span><span class="source-code">    writer.send(JSONObject().put(<span class="token-str">&quot;type&quot;</span>, <span class="token-str">&quot;JOIN&quot;</span>).put(<span class="token-str">&quot;name&quot;</span>, networkName(name)))</span>
+<span class="ln" aria-hidden="true">89</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">90</span><span class="source-code">    <span class="token-key">val</span> sender = launch {</span>
+<span class="ln" aria-hidden="true">91</span><span class="source-code">        <span class="token-key">for</span> (progress in outgoing) {</span>
+<span class="ln" aria-hidden="true">92</span><span class="source-code">            writer.send(</span>
+<span class="ln" aria-hidden="true">93</span><span class="source-code">                JSONObject().put(<span class="token-str">&quot;type&quot;</span>, <span class="token-key">if</span> (progress.dead) <span class="token-str">&quot;DEAD&quot;</span> <span class="token-key">else</span> <span class="token-str">&quot;SCORE&quot;</span>)</span>
+<span class="ln" aria-hidden="true">94</span><span class="source-code">                    .put(<span class="token-str">&quot;score&quot;</span>, progress.score)</span>
+<span class="ln" aria-hidden="true">95</span><span class="source-code">            )</span>
+<span class="ln" aria-hidden="true">96</span><span class="source-code">        }</span>
+<span class="ln" aria-hidden="true">97</span><span class="source-code">    }</span></code></pre></figure>
+      <p>页面在 <code>Waiting</code> 时展示匹配进度，在 <code>Match</code> 时复用 <code>GameScreen</code>。本机先结束时，游戏规则停止推进，界面继续订阅对手分数并显示「等待对手结束」。服务端发来最后一条 <code>FINISH</code> 后，结算面板改为服务端给出的两项最终分数和胜/负/平局。</p>
+
+      <h3>5.5 云榜为什么走 HTTP，怎么写入</h3>
+      <p>排行榜只在打开、刷新或提交后查询，适合一次请求对应一次响应。云榜 UI 可从「联机大厅」进入，也可以从单人或双人结算选择「上传云榜」。结算先创建一份待提交的 <code>CloudSubmission</code>，玩家确认后才发送请求。</p>
+      <div class="table-wrap" tabindex="0" aria-label="云排行榜接口行为">
+        <table class="wide">
+          <thead><tr><th scope="col">接口</th><th scope="col">提交或查询数据</th><th scope="col">服务端执行</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>POST /api/ranks</code></th><td>JSON 字段 <code>id</code>、<code>name</code>、<code>score</code>、<code>difficulty</code>。</td><td>验证请求并插入成绩。首次提交返回 201，重复 UUID 返回 200。时间由服务端生成。</td></tr>
+            <tr><th scope="row"><code>GET /api/ranks</code></th><td>返回 <code>id</code>、<code>name</code>、<code>score</code>、<code>difficulty</code>、<code>time</code> 组成的 JSON 数组。</td><td>用 <code>ORDER BY score DESC, id ASC LIMIT 20</code> 得到前 20 条，同分时按入库行号排序。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Android 用 <code>HttpURLConnection</code> 发请求，<code>withContext(Dispatchers.IO)</code> 负责切换 IO 线程。查询函数把 JSON 转为 <code>GradeRecord</code>，用设备时区格式化服务器返回的 UTC 时间。页面上传期间限制重复点击，收到成功响应后刷新云榜，失败时可以用同一提交重试。</p>
+      <figure class="codefigure" id="code-cloud-client" data-source="app/src/main/java/edu/hitsz/aircraftwar/network/CloudRankClient.kt" data-start="40" data-end="48"><figcaption class="codecaption"><strong>切到 IO 线程提交成绩</strong><span class="source-line"><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/network/CloudRankClient.kt" title="app/src/main/java/edu/hitsz/aircraftwar/network/CloudRankClient.kt">CloudRankClient.kt</a><span class="range">第 40–48 行</span></span></figcaption><pre tabindex="0" aria-label="切到 IO 线程提交成绩"><code><span class="ln" aria-hidden="true">40</span><span class="source-code">suspend <span class="token-key">fun</span> submit(score: CloudSubmission) = withContext(Dispatchers.IO) {</span>
+<span class="ln" aria-hidden="true">41</span><span class="source-code">    <span class="token-key">val</span> data = JSONObject()</span>
+<span class="ln" aria-hidden="true">42</span><span class="source-code">        .put(<span class="token-str">&quot;id&quot;</span>, score.id)</span>
+<span class="ln" aria-hidden="true">43</span><span class="source-code">        .put(<span class="token-str">&quot;name&quot;</span>, networkName(score.name))</span>
+<span class="ln" aria-hidden="true">44</span><span class="source-code">        .put(<span class="token-str">&quot;score&quot;</span>, score.score)</span>
+<span class="ln" aria-hidden="true">45</span><span class="source-code">        .put(<span class="token-str">&quot;difficulty&quot;</span>, score.difficulty)</span>
+<span class="ln" aria-hidden="true">46</span><span class="source-code">    request(data.toString())</span>
+<span class="ln" aria-hidden="true">47</span><span class="source-code">    Unit</span>
+<span class="ln" aria-hidden="true">48</span><span class="source-code">}</span></code></pre></figure>
+      <p>服务端的默认库文件是 <code>server/data/rank.db</code>。<code>ranks.submission_id</code> 唯一，数据库 <code>ON CONFLICT DO NOTHING</code> 保证一次上传即使因为重试抵达多次也只入库一次。字段使用 <code>PreparedStatement</code> 绑定。手机本地的 <code>rank</code> 表和服务器上的 <code>ranks</code> 表分别保存，云榜提交是单独的动作。当前模式以客户端上报成绩作为裁决和排名依据，面向课程联调。</p>
+      <figure class="codefigure" id="code-cloud-store" data-source="server/src/main/java/edu/hitsz/aircraftwar/server/CloudRanks.java" data-start="105" data-end="129"><figcaption class="codecaption"><strong>服务端验证、幂等写入与查询</strong><span class="source-line"><a class="source-link" href="server/src/main/java/edu/hitsz/aircraftwar/server/CloudRanks.java" title="server/src/main/java/edu/hitsz/aircraftwar/server/CloudRanks.java">CloudRanks.java</a><span class="range">第 105–129 行</span></span></figcaption><pre tabindex="0" aria-label="服务端验证、幂等写入与查询"><code><span class="ln" aria-hidden="true">105</span><span class="source-code">    JsonObject data = Wire.parse(<span class="token-key">new</span> String(body, StandardCharsets.UTF_8));</span>
+<span class="ln" aria-hidden="true">106</span><span class="source-code">    String submissionId = UUID.fromString(Wire.text(data, <span class="token-str">&quot;id&quot;</span>)).toString();</span>
+<span class="ln" aria-hidden="true">107</span><span class="source-code">    String name = Wire.name(data);</span>
+<span class="ln" aria-hidden="true">108</span><span class="source-code">    int score = Wire.integer(data, <span class="token-str">&quot;score&quot;</span>, <span class="token-num">0</span>, Integer.MAX_VALUE);</span>
+<span class="ln" aria-hidden="true">109</span><span class="source-code">    int difficulty = Wire.integer(data, <span class="token-str">&quot;difficulty&quot;</span>, <span class="token-num">1</span>, <span class="token-num">6</span>);</span>
+<span class="ln" aria-hidden="true">110</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">111</span><span class="source-code">    <span class="token-key">try</span> (<span class="token-key">var</span> connection = connect(); <span class="token-key">var</span> insert = connection.prepareStatement(<span class="token-str">&quot;&quot;</span>&quot;</span>
+<span class="ln" aria-hidden="true">112</span><span class="source-code">        INSERT INTO ranks(submission_id, name, score, difficulty, time) VALUES (?, ?, ?, ?, ?)</span>
+<span class="ln" aria-hidden="true">113</span><span class="source-code">        ON CONFLICT(submission_id) DO NOTHING</span>
+<span class="ln" aria-hidden="true">114</span><span class="source-code">        <span class="token-str">&quot;&quot;</span>&quot;)) {</span>
+<span class="ln" aria-hidden="true">115</span><span class="source-code">        insert.setString(<span class="token-num">1</span>, submissionId);</span>
+<span class="ln" aria-hidden="true">116</span><span class="source-code">        insert.setString(<span class="token-num">2</span>, name);</span>
+<span class="ln" aria-hidden="true">117</span><span class="source-code">        insert.setInt(<span class="token-num">3</span>, score);</span>
+<span class="ln" aria-hidden="true">118</span><span class="source-code">        insert.setInt(<span class="token-num">4</span>, difficulty);</span>
+<span class="ln" aria-hidden="true">119</span><span class="source-code">        insert.setString(<span class="token-num">5</span>, Instant.now().toString());</span>
+<span class="ln" aria-hidden="true">120</span><span class="source-code">        int inserted = insert.executeUpdate();</span>
+<span class="ln" aria-hidden="true">121</span><span class="source-code">        reply(request, inserted == <span class="token-num">1</span> ? <span class="token-num">201</span> : <span class="token-num">200</span>, Wire.message(<span class="token-str">&quot;SAVED&quot;</span>));</span>
+<span class="ln" aria-hidden="true">122</span><span class="source-code">    }</span>
+<span class="ln" aria-hidden="true">123</span><span class="source-code">}</span>
+<span class="ln" aria-hidden="true">124</span><span class="source-code"></span>
+<span class="ln" aria-hidden="true">125</span><span class="source-code"><span class="token-key">private</span> List&lt;Rank&gt; topRanks() <span class="token-key">throws</span> SQLException {</span>
+<span class="ln" aria-hidden="true">126</span><span class="source-code">    <span class="token-key">var</span> result = <span class="token-key">new</span> ArrayList&lt;Rank&gt;();</span>
+<span class="ln" aria-hidden="true">127</span><span class="source-code">    <span class="token-key">try</span> (<span class="token-key">var</span> connection = connect(); <span class="token-key">var</span> query = connection.prepareStatement(<span class="token-str">&quot;&quot;</span>&quot;</span>
+<span class="ln" aria-hidden="true">128</span><span class="source-code">        SELECT id, name, score, difficulty, time FROM ranks ORDER BY score DESC, id ASC LIMIT <span class="token-num">20</span></span>
+<span class="ln" aria-hidden="true">129</span><span class="source-code">        <span class="token-str">&quot;&quot;</span>&quot;); <span class="token-key">var</span> rows = query.executeQuery()) {</span></code></pre></figure>
+    </section>
+
+    <section class="chapter" id="verify" aria-labelledby="verify-title">
+      <header class="chapter-header">
+        <h2 id="verify-title">运行、连接与验收</h2>
+        <p class="lead">用两条启动命令和几组可复现操作，把前五个实验对应到实际可观察的结果。</p>
+      </header>
+
+      <h3>客户端与服务端分别启动</h3>
+      <div class="command"><pre tabindex="0"><code># Android Studio 运行 app，或在工程根目录打包调试 APK
+./gradlew :app:assembleDebug
+
+# 使用 JDK 17 或以上，在工程根目录启动独立 Java 服务端
+./gradlew -p server run
+
+# 在服务端电脑上只读查看当前云榜接口
+curl -i http://127.0.0.1:8080/api/ranks
+
+# 运行服务端集成测试
+./gradlew -p server test</code></pre></div>
+      <p><code>Battle TCP 8888 | Cloud ranks HTTP 8080</code> 表示服务已开始监听，<code>run</code> 会保持运行。打开 App 的「联机大厅」，官方 Android 模拟器使用 <code>10.0.2.2</code> 访问宿主机；真机与服务器接入互通的局域网，服务器地址填电脑在该网络中的 IPv4。Mac 可在 Wi‑Fi 设置查看地址，也可在 Wi‑Fi 接口为 <code>en0</code> 时使用 <code>ipconfig getifaddr en0</code>。保持服务端终端运行。</p>
+      <p>可先用手机浏览器访问 <code>http://&lt;电脑局域网IP&gt;:8080/api/ranks</code>。看到 <code>[]</code> 或 JSON 成绩数组，说明手机到云榜端口的 HTTP 链路可达。随后用「开始双人匹配」分别验证 <code>8888</code> 的连接。App 在清单中声明了 <code>INTERNET</code>，并为课程联调启用 HTTP 明文访问。</p>
+
+      <h3>按阶段检查可见结果</h3>
+      <div class="table-wrap" tabindex="0" aria-label="实验验收步骤">
+        <table class="wide">
+          <thead><tr><th scope="col">实验</th><th scope="col">操作</th><th scope="col">观察结果</th><th scope="col">关键落点</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Lab 1</th><td>打开工程并运行 App。</td><td>系统安装启动后进入主页，可选难度和输入名字。</td><td>Manifest → <code>MainActivity</code> → <code>HomeScreen</code></td></tr>
+            <tr><th scope="row">Lab 2</th><td>选不同难度后拖动战机，观察命中、击落、拾取或冻结。</td><td>战机相对拖动，碰撞后分数或生命改变，冻结敌弹按计时恢复。</td><td><code>moveHeroBy()</code> → <code>step()</code> → <code>GameUiState</code></td></tr>
+            <tr><th scope="row">Lab 3</th><td>开启和关闭音频，进入首领战；手动暂停后退到后台再返回。</td><td>BGM 随首领状态切换，界面保留手动暂停决定。</td><td><code>musicPlay()</code>、<code>onPause / onResume</code></td></tr>
+            <tr><th scope="row">Lab 4</th><td>录入两条成绩，按难度筛选并删除其中一条，重启查看。</td><td>按分数排序、首名高亮，删掉的那行在重启后仍不存在。</td><td><code>GradeDaoSqliteImpl</code> 和 <code>RankAdapter</code></td></tr>
+            <tr><th scope="row">Lab 5</th><td>A 先匹配，B 加入。A 先阵亡，B 继续得分后再阵亡。</td><td>两端比分都更新。最终同步显示分数，并各自显示胜负或平局。</td><td><code>START</code> → <code>UPDATE</code> → <code>FINISH</code></td></tr>
+            <tr><th scope="row">Lab 5</th><td>结算上传云榜，在另一端查榜后重启服务再查询。</td><td>双方经服务器看到同一成绩，重启后记录仍可读回。</td><td><code>POST /api/ranks</code> → 服务端 SQLite → <code>GET /api/ranks</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><a class="source-link" href="server/src/test/java/edu/hitsz/aircraftwar/server/ServerIntegrationTest.java">ServerIntegrationTest.java</a> 用真实 TCP 和 HTTP 连接覆盖三组行为。一组验证先阵亡仍收到双方比分与第二次阵亡后结算，一组验证断线通知、重新匹配与平局，一组验证云榜排序、UUID 去重、非法分数以及重开数据库后的持久化。</p>
+    </section>
+
+    <section class="chapter" id="sources" aria-labelledby="sources-title">
+      <header class="chapter-header">
+        <h2 id="sources-title">源码与资料索引</h2>
+        <p class="lead">在工程目录中打开本文，可从源文件链接继续追踪完整实现。内嵌的代码片段可随 HTML 一起离线阅读。</p>
+      </header>
+      <div class="table-wrap" tabindex="0" aria-label="Android 和服务端源码索引">
+        <table>
+          <thead><tr><th scope="col">模块</th><th scope="col">代码路径（相对于工程根目录）</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">工程与入口</th><td><a class="source-link" href="app/build.gradle.kts">app/build.gradle.kts</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/MainActivity.kt">MainActivity.kt</a> · <a class="source-link" href="app/src/main/AndroidManifest.xml">AndroidManifest.xml</a></td></tr>
+            <tr><th scope="row">引擎与模型</th><td><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/engine/GameEngine.kt">GameEngine.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/model/FlyingObject.kt">FlyingObject.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/model/GameConfig.kt">GameConfig.kt</a></td></tr>
+            <tr><th scope="row">射击、生成、道具</th><td><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/strategy/ShootStrategy.kt">ShootStrategy.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/factory/GameFactories.kt">GameFactories.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/game/observer/PropObserver.kt">PropObserver.kt</a></td></tr>
+            <tr><th scope="row">画面与音频</th><td><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/HomeScreen.kt">HomeScreen.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameScreen.kt">GameScreen.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/GameHud.kt">GameHud.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/CombatEffects.kt">CombatEffects.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/audio/AudioManagers.kt">AudioManagers.kt</a></td></tr>
+            <tr><th scope="row">配置与本地榜</th><td><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/model/CustomGameConfig.kt">CustomGameConfig.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/data/CustomGameConfigStore.kt">CustomGameConfigStore.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/RankScreen.kt">RankScreen.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/data/dao/GradeDaoSqliteImpl.kt">GradeDaoSqliteImpl.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/data/db/RankDbHelper.kt">RankDbHelper.kt</a></td></tr>
+            <tr><th scope="row">联机客户端</th><td><a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/ui/screen/OnlineScreens.kt">OnlineScreens.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/network/NetworkEndpoint.kt">NetworkEndpoint.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/network/BattleClient.kt">BattleClient.kt</a> · <a class="source-link" href="app/src/main/java/edu/hitsz/aircraftwar/network/CloudRankClient.kt">CloudRankClient.kt</a></td></tr>
+            <tr><th scope="row">Java 服务端</th><td><a class="source-link" href="server/src/main/java/edu/hitsz/aircraftwar/server/ServerMain.java">ServerMain.java</a> · <a class="source-link" href="server/src/main/java/edu/hitsz/aircraftwar/server/BattleServer.java">BattleServer.java</a> · <a class="source-link" href="server/src/main/java/edu/hitsz/aircraftwar/server/CloudRanks.java">CloudRanks.java</a> · <a class="source-link" href="server/src/main/java/edu/hitsz/aircraftwar/server/Wire.java">Wire.java</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><a href="开题任务书.md">开题任务书</a>与<a href="Java到Android迁移说明.md">原版迁移说明</a>提供项目选型及 Java 类与 Android 模块的对应关系。</li>
+        <li>Java 基线使用软件构造实验归档中的 <code>Lab1/AircraftWar-base/src/edu/hitsz/</code>，其中可找到桌面入口、窗口、游戏模板、对象、DAO 和音频源码。</li>
+        <li>实验一讲义第 3 页和第 32 页分别用于课程分段与开题要求；实验四讲义第 3–4 页和第 14–16 页用于列表和 SQLite 要求；实验五讲义第 3–5 页和网络、云榜部分用于匹配结算与接口要求。</li>
+        <li><a href="README.md">工程 README</a>包含服务端启动方式、端口和完整验收顺序。</li>
+      </ul>
+    </section>
+
+      </article>
+    </div>
+    <footer><a href="#top">返回顶部</a></footer>
+  </main>
+  <script>
+(() => {
+    const byId = id => document.getElementById(id);
+    const stages = [
+        ["0 分", "等待匹配", "0 分", "尚未加入",
+         "A 加入后等待", "A → JOIN ｜ 服务端 → A: WAIT",
+         "服务器保存第一个玩家，等待第二位连接后组局。"],
+        ["0 分", "战斗中", "0 分", "战斗中",
+         "B 加入，服务端给双方开局指令", "B → JOIN ｜ 服务端 → A、B: START",
+         "Match 将二人配对，双方收到难度 2 和初始比分，分别启动本地引擎。"],
+        ["30 分", "战斗中", "0 分", "战斗中",
+         "A 得分，双方刷新 HUD", "A → SCORE 30 ｜ 服务端 → A、B: UPDATE",
+         "服务端保存 A 的 30 分。A 侧看到自己的 30 分，B 侧看到对手的 30 分。"],
+        ["30 分", "已阵亡，等待", "0 分", "战斗中",
+         "A 先阵亡", "A → DEAD 30 ｜ 服务端 → A、B: UPDATE",
+         "服务端冻结 A 的最终分数并标记阵亡，B 继续战斗，A 的等待面板仍接收比分。"],
+        ["30 分", "已阵亡，等待", "50 分", "战斗中",
+         "B 继续得分", "B → SCORE 50 ｜ 服务端 → A、B: UPDATE",
+         "A 在等待界面也能看到 B 的分数变成 50。房间仍按进行中处理。"],
+        ["30 分", "落败", "70 分", "获胜",
+         "B 阵亡，全局结算", "B → DEAD 70 ｜ 服务端 → A、B: FINISH",
+         "两人均阵亡后，服务器用同一对最终分数为 A 返回 LOSE、为 B 返回 WIN。"]
+    ];
+    const fields = ["trace-a", "trace-status-a", "trace-b", "trace-status-b",
+        "trace-event", "trace-message", "trace-explanation"];
+    const prev = byId("trace-prev");
+    const next = byId("trace-next");
+    const reset = byId("trace-reset");
+    let activeStep = 0;
+
+    function showStep(index) {
+        activeStep = index;
+        fields.forEach((id, position) => { byId(id).textContent = stages[index][position]; });
+        byId("trace-count").textContent = "第 " + (index + 1) + " / " + stages.length + " 步";
+        prev.disabled = index === 0;
+        next.disabled = index === stages.length - 1;
+        reset.disabled = index === 0;
+    }
+    prev.addEventListener("click", () => { if (activeStep > 0) showStep(activeStep - 1); });
+    next.addEventListener("click", () => { if (activeStep < stages.length - 1) showStep(activeStep + 1); });
+    reset.addEventListener("click", () => showStep(0));
+    showStep(0);
+    byId("trace-controls").hidden = false;
+
+    const printButton = byId("print-guide");
+    printButton.hidden = false;
+    printButton.addEventListener("click", () => window.print());
+
+    const items = Array.from(document.querySelectorAll(".sidebar a[href^='#']"))
+        .map(link => ({link, chapter: byId(link.hash.slice(1))}));
+    let pending = false;
+    function highlightChapter() {
+        pending = false;
+        let current = items[0];
+        for (const item of items) {
+            if (item.chapter.getBoundingClientRect().top > 180) break;
+            current = item;
+        }
+        for (const item of items) {
+            if (item === current) item.link.setAttribute("aria-current", "location");
+            else item.link.removeAttribute("aria-current");
+        }
+    }
+    window.addEventListener("scroll", () => {
+        if (pending) return;
+        pending = true;
+        window.requestAnimationFrame(highlightChapter);
+    }, {passive: true});
+    highlightChapter();
+})();
+
+  </script>
+</body>
+</html>
